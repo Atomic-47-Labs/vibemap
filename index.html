@@ -1,0 +1,4082 @@
+<!doctype html>
+<html lang="en" data-theme="blueprint">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VibeMap Studio</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: rgba(255,255,255,.92);
+      --panel-solid: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #cfe0f6;
+      --accent: #2563eb;
+      --accent-2: #38bdf8;
+      --node: #ffffff;
+      --node-text: #0f172a;
+      --root-text: #ffffff;
+      --shadow: 0 18px 50px rgba(37, 99, 235, .14);
+      --soft-shadow: 0 8px 22px rgba(15, 23, 42, .09);
+      --radius: 0px;
+      --node-radius: 16px;
+      --canvas-grid: rgba(37, 99, 235, .20);
+      --canvas-grid-strong: rgba(37, 99, 235, .30);
+    }
+
+    [data-theme="midnight"] {
+      --bg: #07111f;
+      --panel: rgba(15, 23, 42, .86);
+      --panel-solid: #0f172a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: #243449;
+      --accent: #60a5fa;
+      --accent-2: #22d3ee;
+      --node: #101827;
+      --node-text: #f8fafc;
+      --root-text: #ffffff;
+      --shadow: 0 18px 55px rgba(0,0,0,.38);
+      --soft-shadow: 0 8px 24px rgba(0,0,0,.28);
+      --canvas-grid: rgba(96,165,250,.14);
+      --canvas-grid-strong: rgba(96,165,250,.24);
+    }
+
+    [data-theme="forest"] {
+      --bg: #fbfef8;
+      --panel: rgba(255,255,255,.92);
+      --panel-solid: #ffffff;
+      --text: #172414;
+      --muted: #637263;
+      --line: #d6e3d1;
+      --accent: #16a34a;
+      --accent-2: #84cc16;
+      --node: #ffffff;
+      --node-text: #172414;
+      --root-text: #ffffff;
+      --shadow: 0 18px 50px rgba(20, 83, 45, .14);
+      --soft-shadow: 0 8px 24px rgba(20, 83, 45, .10);
+      --canvas-grid: rgba(22,163,74,.13);
+      --canvas-grid-strong: rgba(22,163,74,.23);
+    }
+
+    [data-theme="sunset"] {
+      --bg: #fffaf5;
+      --panel: rgba(255,255,255,.92);
+      --panel-solid: #ffffff;
+      --text: #2d1b12;
+      --muted: #8b6f5f;
+      --line: #f3d3be;
+      --accent: #f97316;
+      --accent-2: #ec4899;
+      --node: #ffffff;
+      --node-text: #2d1b12;
+      --root-text: #ffffff;
+      --shadow: 0 18px 50px rgba(154, 52, 18, .15);
+      --soft-shadow: 0 8px 24px rgba(154, 52, 18, .11);
+      --canvas-grid: rgba(249,115,22,.13);
+      --canvas-grid-strong: rgba(249,115,22,.23);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+
+    header {
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.65) inset;
+      min-height: 50px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    #canvasPicker { min-width: 130px; max-width: 200px; font-size: 13px; }
+
+    /* ── Menubar & Dropdowns ── */
+    .menubar { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+    .menu-group { position: relative; }
+
+    .menu-trigger {
+      padding: 6px 10px;
+      font-size: 13px; font-weight: 700;
+      white-space: nowrap; min-height: 32px; gap: 4px;
+    }
+    .menu-trigger::after { content: "▾"; font-size: 9px; opacity: .55; }
+
+    .menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      min-width: 210px;
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 42px rgba(15,23,42,.20), 0 2px 8px rgba(15,23,42,.08);
+      z-index: 200;
+      padding: 5px 0;
+    }
+    .menu-group.open > .menu-dropdown { display: block; }
+
+    .menu-item {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; text-align: left; padding: 8px 14px;
+      border: none; background: transparent; box-shadow: none;
+      min-height: 34px; font-size: 13px; font-weight: 600;
+      color: var(--text); cursor: pointer;
+    }
+    .menu-item:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 9%, var(--panel-solid));
+      transform: none; border-color: transparent;
+    }
+    .menu-item:disabled { opacity: .42; cursor: not-allowed; }
+    .menu-item.accent { color: var(--accent); font-weight: 750; }
+    a.menu-item { text-decoration: none; }
+    a.menu-item:hover { background: color-mix(in srgb, var(--accent) 9%, var(--panel-solid)); transform: none; }
+
+    .menu-sep { height: 1px; background: var(--line); margin: 4px 8px; }
+    .menu-label {
+      display: block; font-size: 10px; font-weight: 800;
+      letter-spacing: .07em; text-transform: uppercase;
+      color: var(--muted); padding: 6px 14px 2px;
+    }
+    .menu-kbd { font-size: 11px; color: var(--muted); font-weight: 500; flex-shrink: 0; }
+    .menu-radio { justify-content: flex-start; gap: 0; padding-left: 12px; }
+    .menu-radio::before {
+      content: ""; width: 13px; height: 13px; border-radius: 50%;
+      border: 1.5px solid var(--line); display: inline-block;
+      margin-right: 9px; flex-shrink: 0;
+      transition: background .1s, border-color .1s;
+    }
+    .menu-radio[aria-checked="true"]::before {
+      background: var(--accent); border-color: var(--accent);
+      box-shadow: inset 0 0 0 3px var(--panel-solid);
+    }
+
+    .mobile-menu-btn { display: none; }
+    .mobile-share-btn { display: none; }
+    .side-panel { display: none; }
+    .mobile-bar { display: none; }
+    .mobile-sheet-backdrop { display: none; }
+    .mobile-sheet { display: none; }
+
+    /* Popover pair */
+    .header-popovers {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      flex-shrink: 0;
+    }
+
+    .share-trigger {
+      color: var(--accent);
+      font-weight: 750;
+    }
+    .share-trigger::after { display: none; }
+
+    .share-dropdown {
+      right: 0;
+      left: auto;
+      min-width: 295px;
+      max-width: 320px;
+      padding: 0;
+    }
+
+    /* Skill popover */
+    .skill-trigger {
+      color: var(--accent);
+      font-weight: 750;
+    }
+    .skill-trigger::after { display: none; }
+
+    .skill-dropdown {
+      right: 0;
+      left: auto;
+      min-width: 310px;
+      max-width: 340px;
+      padding: 0;
+    }
+
+    .skill-card {
+      padding: 18px 18px 16px;
+    }
+
+    .skill-card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -.01em;
+    }
+
+    .skill-card-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .skill-card-desc code {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11.5px;
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel-solid));
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .skill-card-list {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 0 0 12px;
+      padding-left: 16px;
+    }
+
+    .skill-card-list code {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel-solid));
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .skill-card-install {
+      background: color-mix(in srgb, var(--accent) 7%, var(--panel-solid));
+      border: 1px solid var(--line);
+      padding: 8px 11px;
+      margin-bottom: 12px;
+    }
+
+    .skill-card-cmd {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .skill-card-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 9px 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+      border-radius: 0;
+      box-shadow: var(--soft-shadow);
+      transition: opacity .15s;
+    }
+    .skill-card-btn:hover { opacity: .88; }
+
+    .logo {
+      width: 34px; height: 34px; border-radius: 0; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: var(--soft-shadow); position: relative;
+    }
+    .logo::after { content: ""; position: absolute; inset: 9px; border: 2px solid rgba(255,255,255,.88); border-radius: 0; }
+    .brand h1 { font-size: 15px; line-height: 1.1; margin: 0; letter-spacing: -.03em; white-space: nowrap; }
+    .brand span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .brand-by {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: .01em;
+      opacity: .72;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .brand-by:hover { opacity: 1; text-decoration: underline; }
+
+    button, select, input[type="text"] { font: inherit; color: var(--text); }
+
+    button, select {
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+      border-radius: 0;
+      padding: 8px 10px;
+      min-height: 36px;
+      box-shadow: 0 1px 0 rgba(255,255,255,.6) inset;
+    }
+
+    button {
+      cursor: pointer; font-weight: 750; display: inline-flex; align-items: center; gap: 7px;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease, opacity .15s ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+    button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+    button.primary { color: white; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: var(--soft-shadow); }
+    a.skill-download {
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+      border-radius: 0;
+      padding: 8px 12px;
+      min-height: 36px;
+      box-shadow: 0 1px 0 rgba(255,255,255,.6) inset;
+      cursor: pointer;
+      font-weight: 750;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+      white-space: nowrap;
+    }
+    a.skill-download:hover {
+      transform: translateY(-1px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    }
+    select { font-weight: 650; cursor: pointer; }
+    #canvasPicker { min-width: 148px; max-width: 220px; }
+
+    main { position: relative; overflow: hidden; }
+
+    .canvas-shell {
+      position: absolute; inset: 0; overflow: hidden; touch-action: none; background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--canvas-grid-strong) 1px, transparent 1px),
+        linear-gradient(90deg, var(--canvas-grid-strong) 1px, transparent 1px),
+        linear-gradient(var(--canvas-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--canvas-grid) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 16px 16px, 16px 16px;
+    }
+
+    #canvas { position: absolute; inset: 0; transform-origin: 0 0; }
+    .canvas-shell.drop-active {
+      outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+      outline-offset: -4px;
+    }
+
+    svg#links { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: auto; }
+    svg#links path.link-hit { pointer-events: stroke; cursor: pointer; fill: none; stroke: transparent; stroke-width: 22; }
+    svg#links path.link { pointer-events: none; fill: none; }
+    svg#links path.link.selected { opacity: 1; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 50%, transparent)); }
+    svg#links path.link-preview { pointer-events: none; fill: none; stroke: color-mix(in srgb, var(--accent) 70%, transparent); stroke-width: 3; stroke-dasharray: 8 6; opacity: .9; }
+
+    .node {
+      position: absolute;
+      min-width: 110px;
+      max-width: 280px;
+      padding: 11px 14px;
+      color: var(--node-text);
+      background: var(--node);
+      border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+      border-radius: var(--node-radius);
+      box-shadow: var(--soft-shadow);
+      cursor: grab;
+      user-select: none;
+      outline: none;
+      touch-action: none;
+      transition: box-shadow .13s ease, border-color .13s ease, transform .13s ease;
+    }
+    .node:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow); }
+    .node.selected { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow); }
+    .node.root { color: var(--root-text); border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: var(--shadow); }
+
+    .node.drop-left,
+    .node.drop-right {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow);
+    }
+
+    .node.drop-left::before,
+    .node.drop-right::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      width: 42%;
+      border: 2px solid color-mix(in srgb, var(--accent) 86%, white);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      pointer-events: none;
+    }
+
+    .node.drop-left::before {
+      left: 8px;
+      border-radius: 12px 5px 5px 12px;
+    }
+
+    .node.drop-right::after {
+      right: 8px;
+      border-radius: 5px 12px 12px 5px;
+    }
+
+    .node.dragging {
+      opacity: .72;
+      z-index: 20;
+    }
+
+    .node.collapsed {
+      opacity: 0.92;
+    }
+
+    .collapse-badge {
+      position: absolute;
+      right: 7px;
+      bottom: 5px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: color-mix(in srgb, var(--node-text) 70%, transparent);
+      pointer-events: none;
+    }
+    .node.root .collapse-badge {
+      color: color-mix(in srgb, var(--root-text) 75%, transparent);
+    }
+
+    .node-port {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin-top: -7px;
+      z-index: 3;
+      cursor: crosshair;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .12s ease, transform .12s ease;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+    .node-port::after {
+      content: "+";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+      background: var(--panel-solid);
+      pointer-events: none;
+    }
+    .node-port.left { left: 5px; }
+    .node-port.right { right: 5px; }
+    .node.selected .node-port,
+    .node.linking .node-port {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .node.linking .node-port.active::after {
+      color: var(--root-text);
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transform: scale(1.08);
+    }
+    .node.link-pending .node-port {
+      opacity: 0.55;
+      pointer-events: auto;
+    }
+
+    .node-title {
+      position: relative;
+      z-index: 1;
+      font-size: 15px;
+      font-weight: 820;
+      letter-spacing: -.015em;
+      line-height: 1.22;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 20px;
+    }
+    .node.root .node-title { font-size: 16px; }
+    .node-title[contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      outline: none;
+      caret-color: var(--accent);
+    }
+    .node.root .node-title[contenteditable="true"] { caret-color: var(--root-text); }
+    .node-title::selection,
+    .node-title *::selection {
+      background: color-mix(in srgb, var(--accent) 38%, transparent);
+      color: inherit;
+    }
+    .node.root .node-title::selection,
+    .node.root .node-title *::selection {
+      background: color-mix(in srgb, white 42%, transparent);
+    }
+    .status {
+      position: absolute; right: 16px; bottom: 16px; z-index: 25;
+      border: 1px solid var(--line); border-radius: 0; padding: 9px 13px;
+      background: var(--panel); color: var(--muted); backdrop-filter: blur(18px);
+      font-size: 12px; font-weight: 750; box-shadow: var(--soft-shadow);
+    }
+
+    input[type="file"] { display: none; }
+
+    @media (max-width: 860px) {
+      header { padding: 7px 10px; gap: 6px; }
+      .brand h1 { font-size: 14px; }
+      .brand span, .brand-by { display: none; }
+      .logo { width: 30px; height: 30px; }
+      .logo::after { inset: 7px; }
+      #canvasPicker { flex: 1; min-width: 0; max-width: none; min-height: 38px; }
+      .menubar { display: none; }
+      .header-popovers { display: none; }
+      .help-btn { margin-left: 0; }
+
+      .mobile-menu-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 7px 12px; min-height: 38px; font-size: 20px;
+        font-weight: 400; flex-shrink: 0; line-height: 1;
+      }
+      .mobile-share-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 7px 12px; min-height: 38px; font-size: 13px;
+        font-weight: 700; flex-shrink: 0; line-height: 1;
+        color: var(--accent);
+      }
+
+      /* Bottom action bar */
+      .mobile-bar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+        gap: 4px;
+        padding: 5px 6px calc(6px + env(safe-area-inset-bottom));
+        background: var(--panel); border-top: 1px solid var(--line);
+        backdrop-filter: blur(18px);
+      }
+      .mobile-bar button {
+        min-height: 50px; padding: 5px 3px; font-size: 11px; font-weight: 800;
+        line-height: 1.1; flex-direction: column; gap: 2px; border-radius: 0;
+      }
+      .mobile-bar .bar-icon { font-size: 18px; line-height: 1; display: block; }
+
+      main { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+
+      .status {
+        right: 8px; bottom: calc(70px + env(safe-area-inset-bottom));
+        font-size: 11px; padding: 6px 10px; max-width: min(74vw, 260px);
+      }
+
+      /* Backdrop */
+      .mobile-sheet-backdrop {
+        display: block; position: fixed; inset: 0; z-index: 45;
+        background: rgba(15,23,42,.48); backdrop-filter: blur(2px);
+      }
+      .mobile-sheet-backdrop[hidden] { display: none; }
+
+      /* Side panel */
+      .side-panel {
+        display: flex; flex-direction: column;
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 46;
+        width: min(300px, 84vw);
+        background: var(--panel-solid);
+        border-left: 1px solid var(--line);
+        transform: translateX(100%);
+        transition: transform .26s cubic-bezier(.32,.72,0,1);
+        box-shadow: -8px 0 32px rgba(15,23,42,.18);
+      }
+      .side-panel.open { transform: translateX(0); }
+
+      .side-panel-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 14px;
+        min-height: 50px;
+        border-bottom: 1px solid var(--line);
+        flex-shrink: 0;
+      }
+      .side-panel-title {
+        font-size: 12px; font-weight: 800; letter-spacing: .09em;
+        text-transform: uppercase; color: var(--muted);
+      }
+      .side-panel-close {
+        background: none; border: none; color: var(--muted);
+        font-size: 16px; padding: 6px 8px; cursor: pointer;
+        transition: color .12s;
+      }
+      .side-panel-close:hover { color: var(--text); transform: none; }
+
+      .side-panel-body {
+        flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      }
+
+      .side-section {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .side-section:last-child { border-bottom: none; }
+
+      .side-section-label {
+        font-size: 10px; font-weight: 800; letter-spacing: .08em;
+        text-transform: uppercase; color: var(--muted);
+        padding: 0 14px 6px;
+      }
+
+      .side-item {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; min-height: 42px;
+        padding: 0 16px;
+        font-size: 14px; font-weight: 600;
+        background: none; border: none;
+        color: var(--text);
+        border-radius: 0;
+        text-decoration: none;
+        gap: 0;
+        transition: background .1s;
+      }
+      .side-item:hover, .side-item:active { background: var(--line); transform: none; }
+      .side-item.primary {
+        color: var(--accent); font-weight: 750;
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+      }
+      .side-item.primary:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+      .side-item.accent { color: var(--accent); font-weight: 700; }
+      .side-item.danger { color: #ef4444; }
+      .side-item:disabled { opacity: .35; pointer-events: none; }
+
+      .side-kbd {
+        font-size: 11px; font-weight: 700; color: var(--muted);
+        background: var(--line); padding: 2px 6px; border-radius: 0;
+        font-family: ui-monospace, monospace;
+      }
+
+      .side-pick-row {
+        display: flex; align-items: center;
+        padding: 5px 16px; gap: 10px;
+      }
+      .side-pick-label {
+        font-size: 13px; font-weight: 600; color: var(--muted);
+        flex-shrink: 0; min-width: 54px;
+      }
+      .side-select {
+        flex: 1; min-height: 34px; font-size: 13px;
+        border: 1px solid var(--line); border-radius: 0;
+        background: var(--bg); color: var(--text);
+        padding: 0 6px;
+      }
+
+      .node { min-width: 90px; max-width: min(280px, 70vw); }
+      .node-port { width: 22px; height: 22px; margin-top: -11px; }
+      .node-port::after { font-size: 11px; }
+    }
+
+    /* ── Help button (header) ───────────────────────────────────── */
+    .help-btn {
+      margin-left: auto;
+      color: var(--accent);
+      background: transparent;
+    }
+    .help-btn::after { display: none; }
+
+    /* ── Help Modal ─────────────────────────────────────────────── */
+    .help-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .help-backdrop[hidden] { display: none; }
+
+    .help-modal {
+      background: var(--panel-solid);
+      color: var(--text);
+      border-radius: 0;
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .help-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 16px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .help-modal-header h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+    }
+    .help-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 0;
+      line-height: 1;
+      transition: background .12s;
+    }
+    .help-close:hover { background: var(--line); color: var(--text); }
+
+    .help-modal-body {
+      overflow-y: auto;
+      padding: 20px 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .help-section {}
+    .help-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--accent);
+      margin: 0 0 12px;
+    }
+
+    .help-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .help-grid-3 {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+
+    .help-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      padding: 11px 13px;
+    }
+    .help-card-label {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .help-card-label kbd {
+      display: inline-block;
+      background: var(--line);
+      color: var(--muted);
+      font-size: 10px;
+      font-family: ui-monospace, monospace;
+      padding: 1px 5px;
+      border-radius: 0;
+      border: 1px solid rgba(0,0,0,.12);
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+    .help-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .help-prose {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+      margin: 0 0 8px;
+    }
+    .help-prose.help-muted { color: var(--muted); }
+
+    .help-steps {
+      margin: 10px 0 14px 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .help-steps li {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .help-steps code {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      padding: 1px 5px;
+      font-size: 11.5px;
+      font-family: ui-monospace, monospace;
+      color: var(--accent);
+    }
+
+    .help-code-block {
+      margin: 8px 0 4px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .help-code-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .help-code-label:first-child { margin-top: 0; }
+    .help-code-block code {
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+      color: var(--accent);
+      background: none;
+      border: none;
+      padding: 0;
+      word-break: break-all;
+    }
+
+    .help-prompt-example {
+      margin: 8px 0 4px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 0;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-style: italic;
+      color: var(--text);
+    }
+
+    .help-compat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .help-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 0;
+    }
+
+    .help-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .help-dl-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 7px 14px;
+      border: 1px solid var(--accent);
+      border-radius: 0;
+      transition: background .13s;
+    }
+    .help-dl-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .help-close-btn {
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 0;
+      padding: 7px 20px;
+      cursor: pointer;
+      transition: opacity .13s;
+    }
+    .help-close-btn:hover { opacity: .88; }
+
+    @media (max-width: 860px) {
+      .help-modal { border-radius: 0; max-height: 92vh; }
+      .help-backdrop { align-items: flex-end; padding: 0; }
+      .help-grid { grid-template-columns: repeat(2, 1fr); }
+      .help-grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .help-modal-header { padding: 14px 16px 12px; }
+      .help-modal-body { padding: 16px 16px; }
+      .help-modal-footer { padding: 12px 16px; }
+    }
+
+    @media print {
+      header, .status { display: none !important; }
+      body { background: transparent; overflow: visible; }
+      .canvas-shell { inset: 0; background: transparent; overflow: visible; }
+      .node { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header id="appHeader">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>VibeMap Studio</h1>
+          <a class="brand-by" href="https://atomic47.co" target="_blank" rel="noopener">by Atomic 47 Labs</a>
+        </div>
+      </div>
+
+      <select id="canvasPicker" title="Load a saved canvas"></select>
+
+      <nav class="menubar" id="menubar" aria-label="Application menu">
+
+        <div class="menu-group" id="menuFile">
+          <button class="menu-trigger" type="button">File</button>
+          <div class="menu-dropdown">
+            <button class="menu-item accent" id="newMap">New Map</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="saveCanvas">Save <span class="menu-kbd">⌘S</span></button>
+            <button class="menu-item" id="saveCanvasAs">Save As</button>
+            <button class="menu-item" id="deleteSavedCanvas">Delete Saved</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item accent" id="loadVibeBtn">Load Vibe / JSON</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="shareLinkBtn">Share Link</button>
+            <div class="menu-sep"></div>
+            <a class="menu-item" href="mindmap-vibe-skill.zip" download="mindmap-vibe-skill.zip">↓ Download Skill</a>
+          </div>
+        </div>
+
+        <div class="menu-group" id="menuEdit">
+          <button class="menu-trigger" type="button">Edit</button>
+          <div class="menu-dropdown">
+            <button class="menu-item accent" id="addChild">Add Child <span class="menu-kbd">Tab</span></button>
+            <button class="menu-item" id="addSibling">Add Sibling <span class="menu-kbd">↵</span></button>
+            <button class="menu-item" id="addRoot">New Root</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="undoBtn">Undo <span class="menu-kbd">⌘Z</span></button>
+            <button class="menu-item" id="redoBtn">Redo <span class="menu-kbd">⌘⇧Z</span></button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="reflowBtn">Reflow <span class="menu-kbd">⌘L</span></button>
+            <button class="menu-item" id="fitViewBtn">Fit View <span class="menu-kbd">⌘0</span></button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="cancelConnect" disabled>Cancel Link</button>
+            <button class="menu-item" id="deleteNode" disabled>Delete</button>
+          </div>
+        </div>
+
+        <div class="menu-group" id="menuView">
+          <button class="menu-trigger" type="button">View</button>
+          <div class="menu-dropdown">
+            <!-- Hidden selects keep existing JS change handlers intact -->
+            <select id="layoutPicker" hidden title="Layout strategy">
+              <option value="packed">Packed</option>
+              <option value="flow">Flow</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+              <option value="radial">Radial</option>
+            </select>
+            <select id="themePicker" hidden title="Theme">
+              <option value="blueprint">Blueprint</option>
+              <option value="midnight">Midnight</option>
+              <option value="forest">Forest</option>
+              <option value="sunset">Sunset</option>
+            </select>
+            <select id="connectorPicker" hidden title="Connector style">
+              <option value="curve">Curved</option>
+              <option value="elbow">Elbow</option>
+              <option value="straight">Straight</option>
+              <option value="dashed">Dashed</option>
+              <option value="organic">Organic</option>
+            </select>
+
+            <span class="menu-label">Layout</span>
+            <button class="menu-item menu-radio" data-picker="layoutPicker" data-value="packed">Packed</button>
+            <button class="menu-item menu-radio" data-picker="layoutPicker" data-value="flow">Flow</button>
+            <button class="menu-item menu-radio" data-picker="layoutPicker" data-value="portrait">Portrait ↕</button>
+            <button class="menu-item menu-radio" data-picker="layoutPicker" data-value="landscape">Landscape →</button>
+            <button class="menu-item menu-radio" data-picker="layoutPicker" data-value="radial">Radial ◎</button>
+            <div class="menu-sep"></div>
+            <span class="menu-label">Theme</span>
+            <button class="menu-item menu-radio" data-picker="themePicker" data-value="blueprint">Blueprint</button>
+            <button class="menu-item menu-radio" data-picker="themePicker" data-value="midnight">Midnight</button>
+            <button class="menu-item menu-radio" data-picker="themePicker" data-value="forest">Forest</button>
+            <button class="menu-item menu-radio" data-picker="themePicker" data-value="sunset">Sunset</button>
+            <div class="menu-sep"></div>
+            <span class="menu-label">Connector</span>
+            <button class="menu-item menu-radio" data-picker="connectorPicker" data-value="curve">Curved</button>
+            <button class="menu-item menu-radio" data-picker="connectorPicker" data-value="elbow">Elbow</button>
+            <button class="menu-item menu-radio" data-picker="connectorPicker" data-value="straight">Straight</button>
+            <button class="menu-item menu-radio" data-picker="connectorPicker" data-value="dashed">Dashed</button>
+            <button class="menu-item menu-radio" data-picker="connectorPicker" data-value="organic">Organic</button>
+          </div>
+        </div>
+
+        <div class="menu-group" id="menuExport">
+          <button class="menu-trigger" type="button">Export</button>
+          <div class="menu-dropdown">
+            <button class="menu-item accent" id="exportBtn">Export JSON</button>
+            <button class="menu-item" id="exportSvg">Export SVG</button>
+            <button class="menu-item" id="exportPng">Export PNG</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" id="exportJson">Save JSON Copy</button>
+            <button class="menu-item" id="printMap">Print</button>
+          </div>
+        </div>
+
+      </nav>
+
+      <!-- Share + Skill popovers — right-aligned -->
+      <button class="menu-trigger help-btn" id="helpFab" type="button" aria-label="Help & how to use">i</button>
+
+      <div class="header-popovers">
+
+      <div class="menu-group share-popover-group" id="sharePopover">
+        <button class="menu-trigger share-trigger" type="button" id="sharePopoverBtn">Share</button>
+        <div class="menu-dropdown share-dropdown">
+          <div class="skill-card">
+            <div class="skill-card-title">Share this map</div>
+            <p class="skill-card-desc">Generates a URL with the entire map encoded in the link — no account or server needed. Anyone with the link can open the map instantly.</p>
+            <ul class="skill-card-list">
+              <li>Works offline — map data is in the URL hash</li>
+              <li>Large maps produce long URLs; most chat apps truncate above ~16 KB</li>
+              <li>Link updates in your browser bar automatically</li>
+            </ul>
+            <button class="skill-card-btn" id="sharePopoverCopy" type="button">⎘ Copy Share Link</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skill popover -->
+      <div class="menu-group skill-popover-group" id="skillPopover">
+        <button class="menu-trigger skill-trigger" type="button" aria-label="Download VibeMap Skill">↓ Skill</button>
+        <div class="menu-dropdown skill-dropdown">
+          <div class="skill-card">
+            <div class="skill-card-title">mindmap-vibe skill</div>
+            <p class="skill-card-desc">Ask your AI agent to vibe a mind map from any idea. The skill writes a structured <code>.vibe.json</code> file and opens it directly in VibeMap Studio — no copy-paste needed.</p>
+            <ul class="skill-card-list">
+              <li>Works with <strong>Claude Code</strong>, <strong>Cursor</strong>, and other skill-based bots</li>
+              <li>Accepts both <code>mindmap-vibe</code> and native canvas JSON</li>
+              <li>Drag-drop or use the <em>Load Vibe / JSON</em> button in File</li>
+            </ul>
+            <div class="skill-card-install">
+              <code class="skill-card-cmd">unzip mindmap-vibe-skill.zip -d ~/.claude/skills/</code>
+            </div>
+            <a class="skill-card-btn" href="mindmap-vibe-skill.zip" download="mindmap-vibe-skill.zip">↓ Download mindmap-vibe-skill.zip</a>
+          </div>
+        </div>
+      </div>
+
+      </div><!-- /.header-popovers -->
+
+      <button type="button" class="mobile-share-btn" id="mobileShareBtn" aria-label="Share map">⎘ Share</button>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+    </header>
+
+    <div class="mobile-sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <div class="side-panel" id="mobileSheet">
+
+      <div class="side-panel-header">
+        <span class="side-panel-title">Menu</span>
+        <button class="side-panel-close" id="sidePanelClose" type="button" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="side-panel-body">
+
+        <div class="side-section">
+          <div class="side-section-label">File</div>
+          <button type="button" data-mirrors="newMap" class="side-item primary">New Map</button>
+          <button type="button" data-mirrors="saveCanvas" class="side-item">Save</button>
+          <button type="button" data-mirrors="saveCanvasAs" class="side-item">Save As</button>
+          <button type="button" data-mirrors="deleteSavedCanvas" class="side-item">Delete Canvas</button>
+          <button type="button" data-mirrors="loadVibeBtn" class="side-item accent">Load Vibe / JSON</button>
+          <button type="button" data-mirrors="shareLinkBtn" class="side-item">Share Link</button>
+          <a class="side-item" href="mindmap-vibe-skill.zip" download="mindmap-vibe-skill.zip">↓ Download Skill</a>
+        </div>
+
+        <div class="side-section">
+          <div class="side-section-label">Edit</div>
+          <button type="button" data-mirrors="addChild" class="side-item primary">Add Child  <span class="side-kbd">Tab</span></button>
+          <button type="button" data-mirrors="addSibling" class="side-item">Add Sibling  <span class="side-kbd">↵</span></button>
+          <button type="button" data-mirrors="addRoot" class="side-item">New Root</button>
+          <button type="button" data-mirrors="undoBtn" id="ms-undoBtn" class="side-item">Undo</button>
+          <button type="button" data-mirrors="redoBtn" id="ms-redoBtn" class="side-item">Redo</button>
+          <button type="button" data-mirrors="reflowBtn" class="side-item">Reflow</button>
+          <button type="button" data-mirrors="fitViewBtn" class="side-item">Fit View</button>
+          <button type="button" data-mirrors="deleteNode" id="ms-deleteNode" class="side-item danger" disabled>Delete Node</button>
+        </div>
+
+        <div class="side-section">
+          <div class="side-section-label">View</div>
+          <div class="side-pick-row">
+            <label class="side-pick-label">Layout</label>
+            <select id="ms-layoutPicker" class="side-select" title="Layout">
+              <option value="packed">Packed</option>
+              <option value="flow">Flow</option>
+              <option value="portrait">Portrait ↕</option>
+              <option value="landscape">Landscape →</option>
+              <option value="radial">Radial ◎</option>
+            </select>
+          </div>
+          <div class="side-pick-row">
+            <label class="side-pick-label">Theme</label>
+            <select id="ms-themePicker" class="side-select" title="Theme">
+              <option value="blueprint">Blueprint</option>
+              <option value="midnight">Midnight</option>
+              <option value="forest">Forest</option>
+              <option value="sunset">Sunset</option>
+            </select>
+          </div>
+          <div class="side-pick-row">
+            <label class="side-pick-label">Lines</label>
+            <select id="ms-connectorPicker" class="side-select" title="Connector">
+              <option value="curve">Curved</option>
+              <option value="elbow">Elbow</option>
+              <option value="straight">Straight</option>
+              <option value="dashed">Dashed</option>
+              <option value="organic">Organic</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="side-section">
+          <div class="side-section-label">Export</div>
+          <button type="button" data-mirrors="exportSvg" class="side-item">SVG</button>
+          <button type="button" data-mirrors="exportPng" class="side-item">PNG</button>
+          <button type="button" data-mirrors="exportBtn" class="side-item accent">Export JSON</button>
+          <button type="button" data-mirrors="printMap" class="side-item">Print</button>
+        </div>
+
+      </div>
+    </div>
+
+    <main>
+      <div class="canvas-shell" id="shell">
+        <div id="canvas">
+          <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <div class="status" id="status">Ready</div>
+      <input type="file" id="vibeFileInput" accept="application/json,.json,.vibe.json" hidden />
+    </main>
+
+    <!-- Help Modal -->
+    <div class="help-backdrop" id="helpBackdrop" hidden aria-modal="true" role="dialog" aria-labelledby="helpModalTitle">
+      <div class="help-modal">
+        <div class="help-modal-header">
+          <h2 id="helpModalTitle">How to use VibeMap Studio</h2>
+          <button class="help-close" id="helpClose" type="button" aria-label="Close help">✕</button>
+        </div>
+        <div class="help-modal-body">
+
+          <section class="help-section">
+            <h3 class="help-section-title">🖱 Desktop editing</h3>
+            <div class="help-grid">
+              <div class="help-card">
+                <div class="help-card-label">Select a node</div>
+                <div class="help-card-desc">Click any node once to select it. Selected nodes highlight in accent colour.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Edit text</div>
+                <div class="help-card-desc">Click a node to start typing. The cursor appears where you clicked. Edits are live.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Add child <kbd>Tab</kbd></div>
+                <div class="help-card-desc">Select a node and press <kbd>Tab</kbd> to branch a new child underneath it.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Add sibling <kbd>Enter</kbd></div>
+                <div class="help-card-desc">Press <kbd>Enter</kbd> on a selected node to insert a sibling at the same level.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Delete node <kbd>⌫</kbd></div>
+                <div class="help-card-desc">Select a node and press <kbd>Backspace</kbd> or <kbd>Delete</kbd>. Children are removed too.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Drag to reposition</div>
+                <div class="help-card-desc">Drag any node to move it. The subtree moves with it.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Pan the canvas</div>
+                <div class="help-card-desc">Drag on empty canvas space to pan freely in any direction.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Zoom <kbd>Scroll</kbd></div>
+                <div class="help-card-desc">Scroll the mouse wheel to zoom in and out. Use Fit View to reset.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Undo / Redo <kbd>⌘Z</kbd></div>
+                <div class="help-card-desc">Full undo / redo history per canvas session.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Reflow layout <kbd>⌘L</kbd></div>
+                <div class="help-card-desc">Instantly re-arrange all nodes using the active layout algorithm then fit to view.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="help-section">
+            <h3 class="help-section-title">📱 Mobile gestures</h3>
+            <div class="help-grid help-grid-3">
+              <div class="help-card">
+                <div class="help-card-label">Pan</div>
+                <div class="help-card-desc">One finger drag on empty canvas space.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Pinch to zoom</div>
+                <div class="help-card-desc">Two-finger pinch or spread to zoom in and out.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Edit</div>
+                <div class="help-card-desc">Tap a node to select. Tap again to edit its text.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Quick actions</div>
+                <div class="help-card-desc">Use the bottom bar for Add Child, Sibling, Undo, Fit, Delete.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Full menu</div>
+                <div class="help-card-desc">Tap ☰ in the top-right to open the full action sheet.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="help-section">
+            <h3 class="help-section-title">🤖 AI Skill — vibe a map from your chatbot</h3>
+            <p class="help-prose">The <strong>mindmap-vibe</strong> skill lets your AI agent generate a fully-structured mind map from any prompt and open it directly in VibeMap Studio — no copy-paste needed.</p>
+            <ol class="help-steps">
+              <li>Click <strong>↓ Skill</strong> in the header and download <code>mindmap-vibe-skill.zip</code></li>
+              <li>Unzip it into your skills folder:
+                <div class="help-code-block">
+                  <span class="help-code-label">Claude Code</span>
+                  <code>unzip mindmap-vibe-skill.zip -d ~/.claude/skills/</code>
+                  <span class="help-code-label">Cursor</span>
+                  <code>unzip mindmap-vibe-skill.zip -d ~/.cursor/skills/</code>
+                </div>
+              </li>
+              <li>In your AI chat, type something like:
+                <div class="help-prompt-example">"vibe a mind map of our Q3 product roadmap"</div>
+              </li>
+              <li>The agent writes a <code>.vibe.json</code> file and opens it in VibeMap Studio automatically.</li>
+              <li>Alternatively, drag the <code>.vibe.json</code> onto the canvas or use <strong>File → Load Vibe / JSON</strong>.</li>
+            </ol>
+            <div class="help-compat-row">
+              <span class="help-badge">Claude Code</span>
+              <span class="help-badge">Cursor</span>
+              <span class="help-badge">Any skill-based bot</span>
+            </div>
+          </section>
+
+          <section class="help-section">
+            <h3 class="help-section-title">🔗 Sharing</h3>
+            <p class="help-prose">Click the <strong>Share</strong> button in the header to copy a URL. The entire map is encoded in the link hash — no server, no login. Paste it anywhere and anyone can open it instantly.</p>
+            <p class="help-prose help-muted">Heads-up: very large maps produce long URLs. Most chat apps truncate links above ~16 KB.</p>
+          </section>
+
+          <section class="help-section">
+            <h3 class="help-section-title">💾 Files &amp; canvases</h3>
+            <div class="help-grid help-grid-3">
+              <div class="help-card">
+                <div class="help-card-label">Save</div>
+                <div class="help-card-desc">Saves to browser storage. Persists across sessions on the same device.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Multiple canvases</div>
+                <div class="help-card-desc">Use the canvas picker in the header to switch between or create named maps.</div>
+              </div>
+              <div class="help-card">
+                <div class="help-card-label">Export</div>
+                <div class="help-card-desc">Export as PNG, SVG, or JSON. Use Export → JSON to back up or transfer maps.</div>
+              </div>
+            </div>
+          </section>
+
+        </div><!-- /.help-modal-body -->
+        <div class="help-modal-footer">
+          <a href="mindmap-vibe-skill.zip" download class="help-dl-btn">↓ Download AI Skill</a>
+          <button class="help-close-btn" id="helpCloseFtr" type="button">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="mobile-bar" aria-label="Quick actions">
+      <button type="button" id="mobileAddChild"><span class="bar-icon">+</span>Child</button>
+      <button type="button" id="mobileAddSibling"><span class="bar-icon">↵</span>Sibling</button>
+      <button type="button" id="mobileUndo"><span class="bar-icon">↶</span>Undo</button>
+      <button type="button" id="mobileFit"><span class="bar-icon">⊙</span>Fit</button>
+      <button type="button" id="mobileDelete" disabled><span class="bar-icon">✕</span>Delete</button>
+    </nav>
+  </div>
+
+  <script>
+    const state = {
+      theme: "blueprint",
+      connector: "curve",
+      layoutMode: "packed",
+      selectedId: "root",
+      selectedLinkId: null,
+      selectedExtraLinkId: null,
+      extraLinks: [],
+      linkDraft: null,
+      zoom: 1,
+      pan: { x: 0, y: 0 },
+      editingId: null,
+      editCaretPoint: null,
+      justDragged: false,
+      justLinked: false,
+      pendingNodeClickTimer: null,
+      clipboard: null,
+      lastPointerWorld: { x: 760, y: 380 },
+      undo: [],
+      redo: [],
+      canvasId: null,
+      canvasName: "Untitled",
+      canvasCreatedAt: null,
+      dirty: false,
+      nodes: [
+        { id: "root", text: "Product Strategy", x: 580, y: 260, parent: null, side: null, order: 0 },
+        { id: "n1", text: "Research", x: 300, y: 130, parent: "root", side: "left", order: 0 },
+        { id: "n2", text: "Positioning", x: 850, y: 130, parent: "root", side: "right", order: 0 },
+        { id: "n3", text: "Roadmap", x: 315, y: 420, parent: "root", side: "left", order: 1 },
+        { id: "n4", text: "Launch", x: 865, y: 420, parent: "root", side: "right", order: 1 },
+        { id: "n5", text: "Customer insights", x: 110, y: 70, parent: "n1", side: "left", order: 0 },
+        { id: "n6", text: "Competitive map", x: 115, y: 205, parent: "n1", side: "left", order: 1 },
+        { id: "n7", text: "Channels", x: 1050, y: 360, parent: "n4", side: "right", order: 0 },
+        { id: "root2", text: "Hiring Plan", x: 1220, y: 650, parent: null, side: null, order: 1 },
+        { id: "n8", text: "Roles", x: 1020, y: 560, parent: "root2", side: "left", order: 0 },
+        { id: "n9", text: "Process", x: 1420, y: 745, parent: "root2", side: "right", order: 0 }
+      ]
+    };
+
+    const canvas = document.getElementById("canvas");
+    const shell = document.getElementById("shell");
+    const links = document.getElementById("links");
+    const statusEl = document.getElementById("status");
+    const vibeFileInput = document.getElementById("vibeFileInput");
+    const canvasPicker = document.getElementById("canvasPicker");
+
+    const WELCOME_MAP = {
+      name: "Welcome to VibeMap Studio",
+      theme: "dark",
+      connector: "curve",
+      layoutMode: "mindmap",
+      pan: { x: 0, y: 0 },
+      zoom: 1,
+      nodes: [
+        { id: "root", text: "VibeMap Studio",              x: 0, y: 0, parent: null,   side: null,    order: 0 },
+
+        { id: "l1",   text: "Editing nodes",               x: 0, y: 0, parent: "root", side: "left",  order: 0 },
+        { id: "l1a",  text: "Click a node to edit its text", x: 0, y: 0, parent: "l1", side: "left",  order: 0 },
+        { id: "l1b",  text: "Backspace or Delete removes it", x: 0, y: 0, parent: "l1", side: "left", order: 1 },
+        { id: "l1c",  text: "Drag a node to reposition it", x: 0, y: 0, parent: "l1",  side: "left",  order: 2 },
+
+        { id: "l2",   text: "Navigate the canvas",          x: 0, y: 0, parent: "root", side: "left",  order: 1 },
+        { id: "l2a",  text: "Drag empty space to pan",      x: 0, y: 0, parent: "l2",  side: "left",  order: 0 },
+        { id: "l2b",  text: "Scroll wheel or pinch to zoom", x: 0, y: 0, parent: "l2", side: "left",  order: 1 },
+        { id: "l2c",  text: "Two-finger pan on mobile",     x: 0, y: 0, parent: "l2",  side: "left",  order: 2 },
+
+        { id: "l3",   text: "File menu",                    x: 0, y: 0, parent: "root", side: "left",  order: 2 },
+        { id: "l3a",  text: "Save and Load your vibes",     x: 0, y: 0, parent: "l3",  side: "left",  order: 0 },
+        { id: "l3b",  text: "New Map for a blank canvas",   x: 0, y: 0, parent: "l3",  side: "left",  order: 1 },
+        { id: "l3c",  text: "Export as PNG or JSON",        x: 0, y: 0, parent: "l3",  side: "left",  order: 2 },
+
+        { id: "r1",   text: "Adding content",               x: 0, y: 0, parent: "root", side: "right", order: 0 },
+        { id: "r1a",  text: "Tab adds a child node",        x: 0, y: 0, parent: "r1",  side: "right", order: 0 },
+        { id: "r1b",  text: "Enter adds a sibling",         x: 0, y: 0, parent: "r1",  side: "right", order: 1 },
+        { id: "r1c",  text: "Use toolbar buttons too",      x: 0, y: 0, parent: "r1",  side: "right", order: 2 },
+
+        { id: "r2",   text: "Themes and Layout",            x: 0, y: 0, parent: "root", side: "right", order: 1 },
+        { id: "r2a",  text: "View menu to pick a theme",    x: 0, y: 0, parent: "r2",  side: "right", order: 0 },
+        { id: "r2b",  text: "Try Dark, Ocean, Forest themes", x: 0, y: 0, parent: "r2", side: "right", order: 1 },
+        { id: "r2c",  text: "Switch layout in View menu",   x: 0, y: 0, parent: "r2",  side: "right", order: 2 },
+
+        { id: "r3",   text: "Share",                        x: 0, y: 0, parent: "root", side: "right", order: 2 },
+        { id: "r3a",  text: "Share button copies a URL",    x: 0, y: 0, parent: "r3",  side: "right", order: 0 },
+        { id: "r3b",  text: "Map is in the link, no login needed", x: 0, y: 0, parent: "r3", side: "right", order: 1 },
+
+        { id: "r4",   text: "AI Skill",                     x: 0, y: 0, parent: "root", side: "right", order: 3 },
+        { id: "r4a",  text: "Skill button downloads the zip", x: 0, y: 0, parent: "r4", side: "right", order: 0 },
+        { id: "r4b",  text: "Ask Claude or Cursor to vibe a map", x: 0, y: 0, parent: "r4", side: "right", order: 1 },
+        { id: "r4c",  text: "Drag the .vibe.json in or use Load Vibe", x: 0, y: 0, parent: "r4", side: "right", order: 2 }
+      ],
+      extraLinks: []
+    };
+
+    const IDB_CFG = { name: "vibemap-studio", version: 1, canvases: "canvases", meta: "meta" };
+    let dbPromise = null;
+    let sessionSaveTimer = null;
+
+    function openDb() {
+      if (!dbPromise) {
+        dbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error("IndexedDB unavailable"));
+            return;
+          }
+          const req = indexedDB.open(IDB_CFG.name, IDB_CFG.version);
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => resolve(req.result);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_CFG.canvases)) {
+              const store = db.createObjectStore(IDB_CFG.canvases, { keyPath: "id" });
+              store.createIndex("updatedAt", "updatedAt");
+              store.createIndex("name", "name", { unique: false });
+            }
+            if (!db.objectStoreNames.contains(IDB_CFG.meta)) {
+              db.createObjectStore(IDB_CFG.meta, { keyPath: "key" });
+            }
+          };
+        });
+      }
+      return dbPromise;
+    }
+
+    function idbGet(storeName, key) {
+      return openDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+        tx.onerror = () => reject(tx.error);
+      }));
+    }
+
+    function idbPut(storeName, value) {
+      return openDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      }));
+    }
+
+    function idbDelete(storeName, key) {
+      return openDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      }));
+    }
+
+    function idbGetAll(storeName) {
+      return openDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+        tx.onerror = () => reject(tx.error);
+      }));
+    }
+
+    function newCanvasId() {
+      return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function slugify(name) {
+      return String(name || "mindmap").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mindmap";
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      updateCanvasTitle();
+    }
+
+    function updateCanvasTitle() {
+      const mark = state.dirty ? " •" : "";
+      const label = state.canvasId
+        ? `${state.canvasName}${mark} — saved`
+        : `${state.canvasName}${mark} — not saved`;
+      document.title = `VibeMap Studio · ${state.canvasName}${mark}`;
+      // Update canvas picker selected option label if possible
+      const opt = document.querySelector(`#canvasPicker option[value="${CSS.escape(state.canvasId || "")}"]`);
+      if (opt) opt.textContent = label;
+    }
+
+    function canvasPayload() {
+      finishEdit();
+      return {
+        app: "VibeMap Studio",
+        version: 4,
+        name: state.canvasName,
+        theme: state.theme,
+        connector: state.connector,
+        layoutMode: state.layoutMode,
+        selectedId: state.selectedId,
+        selectedLinkId: state.selectedLinkId,
+        selectedExtraLinkId: state.selectedExtraLinkId,
+        extraLinks: (state.extraLinks || []).map(l => ({ ...l })),
+        pan: { x: state.pan.x, y: state.pan.y },
+        zoom: state.zoom,
+        nodes: state.nodes.map(n => ({ ...n }))
+      };
+    }
+
+    function sharePayload() {
+      finishEdit();
+      return {
+        v: 4,
+        name: state.canvasName,
+        theme: state.theme,
+        connector: state.connector,
+        layoutMode: state.layoutMode,
+        pan: { x: state.pan.x, y: state.pan.y },
+        zoom: state.zoom,
+        nodes: state.nodes.map(n => ({ ...n })),
+        extraLinks: (state.extraLinks || []).map(l => ({ ...l }))
+      };
+    }
+
+    function toBase64Url(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function fromBase64Url(b64) {
+      const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
+      const bin = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + pad);
+      return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    }
+
+    function getShareParam() {
+      if (location.hash.startsWith("#mm=")) return location.hash.slice(4);
+      return new URLSearchParams(location.search).get("mm");
+    }
+
+    function buildShareUrl(encoded) {
+      return `${location.origin}${location.pathname}#mm=${encoded}`;
+    }
+
+    function applySharePayload(data) {
+      applyCanvasPayload({
+        app: "VibeMap Studio",
+        version: data.v || 4,
+        name: data.name,
+        theme: data.theme,
+        connector: data.connector,
+        nodes: data.nodes,
+        extraLinks: data.extraLinks,
+        pan: data.pan,
+        zoom: data.zoom
+      });
+      if (data.name) state.canvasName = String(data.name);
+      state.canvasId = null;
+      state.canvasCreatedAt = null;
+      state.dirty = true;
+      state.undo = [];
+      state.redo = [];
+      updateHistoryUi();
+      updateCanvasTitle();
+      render();
+    }
+
+    function loadFromShareUrl() {
+      const encoded = getShareParam();
+      if (!encoded) return false;
+      try {
+        const data = JSON.parse(fromBase64Url(encoded));
+        if (!Array.isArray(data.nodes)) throw new Error("Missing nodes");
+        applySharePayload(data);
+        return true;
+      } catch (err) {
+        console.warn("Share link decode failed", err);
+        setStatus("Could not load share link");
+        return false;
+      }
+    }
+
+    async function copyShareLink() {
+      finishEdit();
+      const encoded = toBase64Url(JSON.stringify(sharePayload()));
+      const url = buildShareUrl(encoded);
+      if (url.length > 16000 && !confirm(`This map is large (${Math.round(url.length / 1024)} KB URL). Some browsers or chat apps may truncate it. Copy anyway?`)) {
+        return;
+      }
+      try {
+        history.replaceState(null, "", `#mm=${encoded}`);
+        await navigator.clipboard.writeText(url);
+        setStatus("Share link copied");
+      } catch {
+        window.prompt("Copy this link:", url);
+        setStatus("Copy the link from the dialog");
+      }
+    }
+
+    function loadFromVibeUrl() {
+      const encoded = getVibeParam();
+      if (!encoded) return false;
+      try {
+        importVibeMindmap(JSON.parse(fromBase64Url(encoded)));
+        return true;
+      } catch (err) {
+        console.warn("Vibe link decode failed", err);
+        setStatus("Could not load vibe link");
+        return false;
+      }
+    }
+
+    function getVibeParam() {
+      if (location.hash.startsWith("#vibe=")) return location.hash.slice(6);
+      return new URLSearchParams(location.search).get("vibe");
+    }
+
+    function isVibePayload(data) {
+      if (!data || typeof data !== "object") return false;
+      if (data.format === "mindmap-vibe") return true;
+      if (data.vibeMindmap) return true;
+      if (Array.isArray(data.branches) && !Array.isArray(data.nodes)) return true;
+      if (data.root && typeof data.root === "object" && !Array.isArray(data.nodes)) return true;
+      return false;
+    }
+
+    function normalizeVibePayload(data) {
+      if (data.vibeMindmap) return normalizeVibePayload(data.vibeMindmap);
+      if (data.format === "mindmap-vibe") return data;
+      if (data.root) {
+        return {
+          format: "mindmap-vibe",
+          version: 1,
+          title: data.root.text || data.title || "Central Idea",
+          branches: data.root.children || data.root.branches || []
+        };
+      }
+      if (Array.isArray(data.branches)) {
+        return {
+          format: "mindmap-vibe",
+          version: 1,
+          title: data.title || "Central Idea",
+          branches: data.branches
+        };
+      }
+      return data;
+    }
+
+    function buildVibeNodes(vibe) {
+      const world = screenToWorld(shell.clientWidth / 2, shell.clientHeight / 2);
+      const nodes = [];
+      const rootId = uid();
+      const title = String(vibe.title || vibe.root?.text || "Central Idea").trim() || "Central Idea";
+      nodes.push({ id: rootId, text: title, x: world.x, y: world.y, parent: null, side: null, order: 0 });
+
+      function walk(parentId, parentIsRoot, items, inheritedSide) {
+        (items || []).forEach((item, index) => {
+          const text = String(item.text || item.title || item.label || "").trim();
+          if (!text) return;
+          let side = item.side === "left" || item.side === "right" ? item.side : null;
+          if (!side) {
+            if (parentIsRoot) side = index % 2 === 0 ? "left" : "right";
+            else side = inheritedSide || "right";
+          }
+          const id = uid();
+          nodes.push({
+            id,
+            text,
+            x: world.x,
+            y: world.y,
+            parent: parentId,
+            side,
+            order: index,
+            parentFromSide: side,
+            parentToSide: side === "left" ? "right" : "left"
+          });
+          const kids = item.children || item.branches || item.nodes || [];
+          if (kids.length) walk(id, false, kids, side);
+        });
+      }
+
+      walk(rootId, true, vibe.branches || vibe.root?.children || vibe.children || [], "right");
+      return { nodes, rootId, name: title };
+    }
+
+    function importVibeMindmap(rawVibe) {
+      finishEdit();
+      commit("Snapshot");
+      const vibe = normalizeVibePayload(rawVibe);
+      const { nodes, rootId, name } = buildVibeNodes(vibe);
+      state.nodes = nodes;
+      state.extraLinks = [];
+      if (vibe.theme) state.theme = vibe.theme;
+      if (vibe.connector) state.connector = vibe.connector;
+      runLayout(rootId);
+      state.canvasName = name;
+      state.canvasId = null;
+      state.canvasCreatedAt = null;
+      state.selectedId = rootId;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.linkDraft = null;
+      state.editingId = null;
+      state.undo = [];
+      state.redo = [];
+      state.dirty = true;
+      updateHistoryUi();
+      updateCanvasTitle();
+      render();
+      runLayout(rootId);
+      render();
+      fitViewToMap(true);
+      setStatus(`Vibe map loaded (${nodes.length} nodes)`);
+    }
+
+    function importAnyPayload(data) {
+      if (isVibePayload(data)) {
+        importVibeMindmap(normalizeVibePayload(data));
+        return "vibe";
+      }
+      applyCanvasPayload(data);
+      if (data.name) state.canvasName = String(data.name);
+      state.canvasId = null;
+      state.canvasCreatedAt = null;
+      state.undo = [];
+      state.redo = [];
+      markDirty();
+      render();
+      return "canvas";
+    }
+
+    async function importJsonFile(file) {
+      const data = JSON.parse(await file.text());
+      const kind = importAnyPayload(data);
+      setStatus(kind === "vibe" ? "Vibe map loaded" : "JSON imported");
+    }
+
+    function applyCanvasPayload(data) {
+      if (!Array.isArray(data.nodes)) throw new Error("Missing nodes array");
+      state.theme = data.theme || state.theme;
+      state.connector = data.connector || state.connector;
+      if (["packed", "flow", "portrait", "landscape", "radial"].includes(data.layoutMode)) state.layoutMode = data.layoutMode;
+      state.nodes = data.nodes.map((n, i) => ({
+        id: String(n.id || uid()),
+        text: String(n.text || "Untitled"),
+        x: Number(n.x) || 0,
+        y: Number(n.y) || 0,
+        parent: n.parent ?? null,
+        side: n.side ?? null,
+        parentFromSide: n.parentFromSide === "left" || n.parentFromSide === "right" ? n.parentFromSide : null,
+        parentToSide: n.parentToSide === "left" || n.parentToSide === "right" ? n.parentToSide : null,
+        collapsed: !!n.collapsed,
+        order: Number.isFinite(Number(n.order)) ? Number(n.order) : i
+      }));
+      state.nodes.forEach(n => { if (n.parent && !n.side) n.side = inferSide(n) || "right"; });
+      state.selectedId = data.selectedId && state.nodes.some(n => n.id === data.selectedId) ? data.selectedId : state.nodes[0]?.id;
+      state.selectedLinkId = data.selectedLinkId && state.nodes.some(n => n.id === data.selectedLinkId) ? data.selectedLinkId : null;
+      state.extraLinks = Array.isArray(data.extraLinks)
+        ? data.extraLinks.map(normalizeExtraLink).filter(l => l.from && l.to)
+        : [];
+      state.extraLinks = state.extraLinks.filter(l => getNode(l.from) && getNode(l.to));
+      state.selectedExtraLinkId = data.selectedExtraLinkId && state.extraLinks.some(l => l.id === data.selectedExtraLinkId)
+        ? data.selectedExtraLinkId
+        : null;
+      if (data.pan) state.pan = { x: Number(data.pan.x) || 0, y: Number(data.pan.y) || 0 };
+      if (Number.isFinite(Number(data.zoom))) state.zoom = Number(data.zoom);
+      state.linkDraft = null;
+      state.editingId = null;
+    }
+
+    async function refreshCanvasPicker() {
+      let records = [];
+      try {
+        records = await idbGetAll(IDB_CFG.canvases);
+      } catch {
+        canvasPicker.innerHTML = `<option value="">Storage unavailable</option>`;
+        return;
+      }
+      records.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      canvasPicker.innerHTML = records.length
+        ? records.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join("")
+        : `<option value="">No saved canvases</option>`;
+      if (state.canvasId && records.some(r => r.id === state.canvasId)) {
+        canvasPicker.value = state.canvasId;
+      } else if (records[0]) {
+        canvasPicker.value = records[0].id;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function saveSession() {
+      try {
+        await idbPut(IDB_CFG.meta, {
+          key: "session",
+          activeCanvasId: state.canvasId,
+          pan: { x: state.pan.x, y: state.pan.y },
+          zoom: state.zoom,
+          updatedAt: Date.now()
+        });
+      } catch { /* ignore session persistence errors */ }
+    }
+
+    function scheduleSessionSave() {
+      clearTimeout(sessionSaveTimer);
+      sessionSaveTimer = setTimeout(() => { saveSession(); }, 800);
+    }
+
+    async function saveCanvas({ asNew = false } = {}) {
+      finishEdit();
+      let id = state.canvasId;
+      let name = state.canvasName || "Untitled";
+
+      if (asNew || !id) {
+        const entered = prompt(asNew ? "Name for new canvas" : "Name this canvas", name);
+        if (entered === null) return;
+        name = entered.trim() || "Untitled";
+        if (asNew || !id) id = newCanvasId();
+      }
+
+      const now = Date.now();
+      const record = {
+        id,
+        name,
+        createdAt: (asNew || !state.canvasCreatedAt) ? now : state.canvasCreatedAt,
+        updatedAt: now,
+        data: canvasPayload()
+      };
+      record.data.name = name;
+
+      try {
+        await idbPut(IDB_CFG.canvases, record);
+      } catch (err) {
+        alert("Could not save canvas: " + err.message);
+        return;
+      }
+
+      state.canvasId = id;
+      state.canvasName = name;
+      state.canvasCreatedAt = record.createdAt;
+      state.dirty = false;
+      await saveSession();
+      await refreshCanvasPicker();
+      canvasPicker.value = id;
+      updateCanvasTitle();
+      setStatus(`Saved "${name}"`);
+    }
+
+    async function loadCanvas(id) {
+      if (!id) return;
+      let record;
+      try {
+        record = await idbGet(IDB_CFG.canvases, id);
+      } catch (err) {
+        setStatus("Could not load canvas");
+        return;
+      }
+      if (!record) {
+        setStatus("Canvas not found");
+        return;
+      }
+      applyCanvasPayload(record.data);
+      state.canvasId = record.id;
+      state.canvasName = record.name;
+      state.canvasCreatedAt = record.createdAt;
+      state.undo = [];
+      state.redo = [];
+      state.dirty = false;
+      await saveSession();
+      render();
+      updateCanvasTitle();
+      setStatus(`Loaded "${record.name}"`);
+    }
+
+    async function deleteSavedCanvas() {
+      if (!state.canvasId) return setStatus("This canvas is not saved yet");
+      if (!confirm(`Delete saved canvas "${state.canvasName}" from library?`)) return;
+      try {
+        await idbDelete(IDB_CFG.canvases, state.canvasId);
+      } catch (err) {
+        alert("Could not delete: " + err.message);
+        return;
+      }
+      const deletedId = state.canvasId;
+      state.canvasId = null;
+      state.canvasCreatedAt = null;
+      state.dirty = true;
+      await saveSession();
+      await refreshCanvasPicker();
+      updateCanvasTitle();
+      setStatus("Saved canvas deleted");
+      if (canvasPicker.value === deletedId) canvasPicker.value = "";
+    }
+
+    async function restoreLastSession() {
+      let session = null;
+      let records = [];
+      try {
+        [session, records] = await Promise.all([
+          idbGet(IDB_CFG.meta, "session"),
+          idbGetAll(IDB_CFG.canvases)
+        ]);
+      } catch {
+        await refreshCanvasPicker();
+        updateCanvasTitle();
+        return;
+      }
+
+      await refreshCanvasPicker();
+
+      const targetId = session?.activeCanvasId && records.some(r => r.id === session.activeCanvasId)
+        ? session.activeCanvasId
+        : records[0]?.id;
+
+      if (targetId) {
+        await loadCanvas(targetId);
+        if (session?.activeCanvasId === targetId && session.pan) {
+          state.pan = { x: Number(session.pan.x) || state.pan.x, y: Number(session.pan.y) || state.pan.y };
+          if (Number.isFinite(Number(session.zoom))) state.zoom = Number(session.zoom);
+          render();
+        }
+      } else {
+        // First-time user — show the welcome / how-to map
+        applySharePayload(WELCOME_MAP);
+        runLayout();
+        render();
+        fitViewToMap(true);
+        setStatus("Welcome! This is your intro map — start exploring or hit File → New Map");
+      }
+    }
+
+    function snapshot() {
+      return JSON.stringify({
+        theme: state.theme,
+        connector: state.connector,
+        selectedId: state.selectedId,
+        selectedLinkId: state.selectedLinkId,
+        selectedExtraLinkId: state.selectedExtraLinkId,
+        extraLinks: (state.extraLinks || []).map(l => ({ ...l })),
+        nodes: state.nodes
+      });
+    }
+
+    function restore(s) {
+      const data = JSON.parse(s);
+      state.theme = data.theme || state.theme;
+      state.connector = data.connector || state.connector;
+      state.nodes = data.nodes || state.nodes;
+      state.selectedId = data.selectedId && state.nodes.some(n => n.id === data.selectedId) ? data.selectedId : state.nodes[0]?.id;
+      state.selectedLinkId = data.selectedLinkId && state.nodes.some(n => n.id === data.selectedLinkId) ? data.selectedLinkId : null;
+      state.extraLinks = Array.isArray(data.extraLinks)
+        ? data.extraLinks.map(normalizeExtraLink).filter(l => l.from && l.to)
+        : [];
+      state.extraLinks = state.extraLinks.filter(l => getNode(l.from) && getNode(l.to));
+      state.selectedExtraLinkId = data.selectedExtraLinkId && state.extraLinks.some(l => l.id === data.selectedExtraLinkId)
+        ? data.selectedExtraLinkId
+        : null;
+      state.linkDraft = null;
+      state.editingId = null;
+      render();
+    }
+
+    function commit(label = "Change") {
+      state.undo.push(snapshot());
+      if (state.undo.length > 5) state.undo.shift();
+      state.redo = [];
+      markDirty();
+      updateHistoryUi();
+      setStatus(label);
+    }
+
+    function undo() {
+      if (!state.undo.length) return;
+      state.redo.push(snapshot());
+      if (state.redo.length > 5) state.redo.shift();
+      restore(state.undo.pop());
+      setStatus("Undo");
+    }
+
+    function redo() {
+      if (!state.redo.length) return;
+      state.undo.push(snapshot());
+      if (state.undo.length > 5) state.undo.shift();
+      restore(state.redo.pop());
+      setStatus("Redo");
+    }
+
+    function updateHistoryUi() {
+      const noUndo = state.undo.length === 0;
+      const noRedo = state.redo.length === 0;
+      document.getElementById("undoBtn").disabled = noUndo;
+      document.getElementById("redoBtn").disabled = noRedo;
+      const msU = document.getElementById("ms-undoBtn");
+      const msR = document.getElementById("ms-redoBtn");
+      if (msU) msU.disabled = noUndo;
+      if (msR) msR.disabled = noRedo;
+      const barUndo = document.getElementById("mobileUndo");
+      if (barUndo) barUndo.disabled = noUndo;
+      updateDeleteUi();
+    }
+
+    function updateDeleteUi() {
+      const btn = document.getElementById("deleteNode");
+      const cancelBtn = document.getElementById("cancelConnect");
+      const msD = document.getElementById("ms-deleteNode");
+      cancelBtn.disabled = !state.linkDraft;
+      if (state.selectedExtraLinkId && getExtraLink(state.selectedExtraLinkId)) {
+        btn.disabled = false;
+        btn.textContent = "Delete Link";
+        if (msD) { msD.disabled = false; msD.textContent = "Delete Link"; }
+        return;
+      }
+      if (state.selectedLinkId && getNode(state.selectedLinkId)?.parent) {
+        btn.disabled = false;
+        btn.textContent = "Delete Link";
+        if (msD) { msD.disabled = false; msD.textContent = "Delete Link"; }
+        return;
+      }
+      btn.textContent = "Delete";
+      const selected = getNode(state.selectedId);
+      if (!selected) {
+        btn.disabled = true;
+        if (msD) { msD.disabled = true; msD.textContent = "Delete"; }
+        return;
+      }
+      const disabled = selected.parent === null && roots().length === 1;
+      btn.disabled = disabled;
+      if (msD) { msD.disabled = disabled; msD.textContent = "Delete"; }
+      const barDel = document.getElementById("mobileDelete");
+      if (barDel) barDel.disabled = disabled;
+    }
+
+    function uid() { return "n" + Math.random().toString(36).slice(2, 9); }
+    function linkUid() { return "xl" + Math.random().toString(36).slice(2, 9); }
+    function ensureExtraLinks() {
+      if (!Array.isArray(state.extraLinks)) state.extraLinks = [];
+    }
+    function findExtraLink(fromId, toId) {
+      ensureExtraLinks();
+      return state.extraLinks.find(l => l.from === fromId && l.to === toId);
+    }
+    function getExtraLink(id) {
+      ensureExtraLinks();
+      return state.extraLinks.find(l => l.id === id);
+    }
+    function setStatus(text) {
+      statusEl.textContent = text;
+      clearTimeout(setStatus.t);
+      setStatus.t = setTimeout(() => statusEl.textContent = "Ready", 2200);
+    }
+    function getNode(id) { return state.nodes.find(n => n.id === id); }
+    function childrenOf(id) {
+      return state.nodes
+        .filter(n => n.parent === id)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.y - b.y || a.x - b.x);
+    }
+
+    function childrenOnSide(id, side) {
+      return childrenOf(id).filter(n => (n.side || inferSide(n)) === side);
+    }
+
+    function inferSide(n) {
+      const p = getNode(n.parent);
+      if (!p) return null;
+      return n.x < p.x ? "left" : "right";
+    }
+
+    function normalizeSiblingOrders(parentId, side = null) {
+      const kids = childrenOf(parentId).filter(n => side ? (n.side || inferSide(n)) === side : true);
+      kids.sort((a, b) => a.y - b.y || a.x - b.x).forEach((n, i) => n.order = i);
+    }
+    function roots() { return state.nodes.filter(n => n.parent === null); }
+
+    function getDepth(id) {
+      let depth = 0, n = getNode(id);
+      while (n && n.parent) { depth++; n = getNode(n.parent); }
+      return depth;
+    }
+
+    function subtreeIds(rootId) {
+      const ids = new Set([rootId]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        state.nodes.forEach(n => {
+          if (n.parent && ids.has(n.parent) && !ids.has(n.id)) {
+            ids.add(n.id);
+            changed = true;
+          }
+        });
+      }
+      return ids;
+    }
+
+    function hasChildren(id) {
+      return state.nodes.some(n => n.parent === id);
+    }
+
+    function descendantCount(id) {
+      return Math.max(0, subtreeIds(id).size - 1);
+    }
+
+    function isNodeVisible(id) {
+      let n = getNode(id);
+      while (n?.parent) {
+        const parent = getNode(n.parent);
+        if (parent?.collapsed) return false;
+        n = parent;
+      }
+      return !!getNode(id);
+    }
+
+    function linkEndpointsVisible(fromId, toId) {
+      return isNodeVisible(fromId) && isNodeVisible(toId);
+    }
+
+    function clearPendingNodeClick() {
+      if (state.pendingNodeClickTimer) {
+        clearTimeout(state.pendingNodeClickTimer);
+        state.pendingNodeClickTimer = null;
+      }
+    }
+
+    function toggleNodeCollapse(id) {
+      const n = getNode(id);
+      if (!n || !hasChildren(id)) {
+        setStatus("Nothing to collapse");
+        return;
+      }
+      commit("Snapshot");
+      n.collapsed = !n.collapsed;
+      state.selectedId = id;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.editingId = null;
+      render();
+      setStatus(n.collapsed ? `Collapsed (${descendantCount(id)} hidden)` : "Expanded");
+    }
+
+    const LINK_PLANE = { w: 12000, h: 12000 };
+    const NODE_SIZE_FALLBACK = { w: 170, h: 58 };
+    let linksResizeObserver = null;
+    let linksResizeTimer = null;
+
+    function syncLinksLayerSize() {
+      links.setAttribute("viewBox", `0 0 ${LINK_PLANE.w} ${LINK_PLANE.h}`);
+      links.style.width = LINK_PLANE.w + "px";
+      links.style.height = LINK_PLANE.h + "px";
+    }
+
+    function measureNode(n) {
+      const el = canvas.querySelector(`[data-id="${CSS.escape(n.id)}"]`);
+      if (!el) {
+        return { x: n.x, y: n.y, w: NODE_SIZE_FALLBACK.w, h: NODE_SIZE_FALLBACK.h };
+      }
+      // offsetWidth/Height can be 0 synchronously after insert — never treat 0 as measured.
+      let w = el.offsetWidth;
+      let h = el.offsetHeight;
+      if (!w || !h) {
+        const rect = el.getBoundingClientRect();
+        if (!w && rect.width) w = rect.width / state.zoom;
+        if (!h && rect.height) h = rect.height / state.zoom;
+      }
+      w = Math.max(w || 0, 110) || NODE_SIZE_FALLBACK.w;
+      h = Math.max(h || 0, 40) || NODE_SIZE_FALLBACK.h;
+      return { x: n.x, y: n.y, w, h };
+    }
+
+    function nodeBox(n) {
+      const m = measureNode(n);
+      return {
+        left: m.x,
+        top: m.y,
+        right: m.x + m.w,
+        bottom: m.y + m.h,
+        cx: m.x + m.w / 2,
+        cy: m.y + m.h / 2,
+        w: m.w,
+        h: m.h
+      };
+    }
+
+    function centerOf(n) {
+      const b = nodeBox(n);
+      return { x: b.cx, y: b.cy, w: b.w, h: b.h };
+    }
+
+    function normSide(side) {
+      return side === "left" ? "left" : "right";
+    }
+
+    function inferLinkFromSide(fromId, toId, toSide = null) {
+      const from = getNode(fromId);
+      const to = getNode(toId);
+      if (!from || !to) return "right";
+      const fb = nodeBox(from);
+      const tb = nodeBox(to);
+      if (toSide === "left") return tb.cx >= fb.cx ? "right" : "left";
+      if (toSide === "right") return tb.cx <= fb.cx ? "left" : "right";
+      return tb.cx >= fb.cx ? "right" : "left";
+    }
+
+    function inferLinkToSide(fromId, toId, fromSide = null) {
+      const from = getNode(fromId);
+      const to = getNode(toId);
+      if (!from || !to) return "left";
+      const fb = nodeBox(from);
+      const tb = nodeBox(to);
+      if (fromSide === "right") return tb.cx >= fb.cx ? "left" : "right";
+      if (fromSide === "left") return tb.cx <= fb.cx ? "right" : "left";
+      return tb.cx >= fb.cx ? "left" : "right";
+    }
+
+    function treeLinkSides(child) {
+      const parent = getNode(child.parent);
+      if (!parent) return { fromSide: "right", toSide: "left" };
+      const fromSide = child.parentFromSide ? normSide(child.parentFromSide) : inferLinkFromSide(parent.id, child.id, child.parentToSide);
+      const toSide = child.parentToSide ? normSide(child.parentToSide) : inferLinkToSide(parent.id, child.id, fromSide);
+      return { fromSide, toSide };
+    }
+
+    function normalizeExtraLink(raw) {
+      const fromSide = normSide(raw.fromSide);
+      const toSide = raw.toSide ? normSide(raw.toSide) : inferLinkToSide(raw.from, raw.to, fromSide);
+      return {
+        id: String(raw.id || linkUid()),
+        from: String(raw.from),
+        to: String(raw.to),
+        fromSide,
+        toSide
+      };
+    }
+
+    function linkAnchor(nodeId, side) {
+      const n = getNode(nodeId);
+      if (!n) return { x: 0, y: 0 };
+      const m = measureNode(n);
+      const cy = n.y + m.h / 2;
+      return side === "left"
+        ? { x: n.x, y: cy }
+        : { x: n.x + m.w, y: cy };
+    }
+
+    function clientToWorld(clientX, clientY) {
+      const rect = shell.getBoundingClientRect();
+      return screenToWorld(clientX - rect.left, clientY - rect.top);
+    }
+
+    function connectorPathFromPoints(sx, sy, ex, ey, style = state.connector) {
+      const dx = ex - sx;
+      if (style === "straight" || style === "dashed") return `M ${sx} ${sy} L ${ex} ${ey}`;
+      if (style === "elbow") {
+        const midX = sx + (ex - sx) / 2;
+        return `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ey} L ${ex} ${ey}`;
+      }
+      if (style === "organic") {
+        const bend = Math.min(160, Math.max(70, Math.abs(dx) * .35));
+        const wobble = Math.sin((sx + ey) / 80) * 45;
+        return `M ${sx} ${sy} C ${sx + Math.sign(dx || 1) * bend} ${sy + wobble}, ${ex - Math.sign(dx || 1) * bend} ${ey - wobble}, ${ex} ${ey}`;
+      }
+      const c = Math.max(80, Math.abs(dx) * .48);
+      return `M ${sx} ${sy} C ${sx + Math.sign(dx || 1) * c} ${sy}, ${ex - Math.sign(dx || 1) * c} ${ey}, ${ex} ${ey}`;
+    }
+
+    function connectorPathAnchored(fromId, toId, fromSide, toSide) {
+      const start = linkAnchor(fromId, normSide(fromSide));
+      const end = linkAnchor(toId, normSide(toSide));
+      return connectorPathFromPoints(start.x, start.y, end.x, end.y);
+    }
+
+    function appendLinkPath(d, options = {}) {
+      const { childId = null, extraLinkId = null, strokeWidth = 3, selected = false } = options;
+      const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      hit.setAttribute("d", d);
+      hit.setAttribute("class", "link-hit");
+      if (childId) hit.dataset.childId = childId;
+      if (extraLinkId) hit.dataset.extraLinkId = extraLinkId;
+      hit.addEventListener("pointerdown", e => e.stopPropagation());
+      hit.addEventListener("click", e => {
+        e.stopPropagation();
+        if (extraLinkId) selectExtraLink(extraLinkId);
+        else if (childId) selectLink(childId);
+      });
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", "link" + (selected ? " selected" : ""));
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", selected ? css("--accent-2") : "url(#edgeGradient)");
+      path.setAttribute("stroke-width", selected ? "5" : String(strokeWidth));
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      path.setAttribute("opacity", selected ? "1" : ".86");
+      if (state.connector === "dashed") path.setAttribute("stroke-dasharray", "10 10");
+
+      links.appendChild(hit);
+      links.appendChild(path);
+    }
+
+    function applyCanvasTransform() {
+      canvas.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
+    }
+
+    function render() {
+      document.documentElement.dataset.theme = state.theme;
+      applyCanvasTransform();
+      document.getElementById("themePicker").value = state.theme;
+      document.getElementById("connectorPicker").value = state.connector;
+      const layoutPicker = document.getElementById("layoutPicker");
+      if (layoutPicker) layoutPicker.value = state.layoutMode;
+      if (typeof updateViewMenuRadios === "function") updateViewMenuRadios();
+
+      [...canvas.querySelectorAll(".node")].forEach(el => el.remove());
+
+      state.nodes.forEach(n => {
+        if (!isNodeVisible(n.id)) return;
+        const el = document.createElement("div");
+        const isLinkSource = state.linkDraft?.fromId === n.id;
+        const childCount = descendantCount(n.id);
+        const showBadge = hasChildren(n.id);
+        el.className = "node"
+          + (n.id === state.selectedId && !state.selectedLinkId && !state.selectedExtraLinkId ? " selected" : "")
+          + (n.parent === null ? " root" : "")
+          + (n.collapsed ? " collapsed" : "")
+          + (isLinkSource ? " linking" : "")
+          + (state.linkDraft?.armed && !isLinkSource ? " link-pending" : "");
+        el.dataset.id = n.id;
+        el.style.left = n.x + "px";
+        el.style.top = n.y + "px";
+        el.tabIndex = 0;
+        el.innerHTML = `
+          <div class="node-port left" data-side="left" title="Connect from left"></div>
+          <div class="node-port right" data-side="right" title="Connect from right"></div>
+          <div class="node-title" ${state.editingId === n.id ? 'contenteditable="true"' : ""}></div>
+          ${showBadge ? `<span class="collapse-badge">${n.collapsed ? "▸" + childCount : "▾"}</span>` : ""}
+        `;
+        el.querySelectorAll(".node-port").forEach(port => {
+          if (isLinkSource && port.dataset.side === state.linkDraft.fromSide) port.classList.add("active");
+          port.addEventListener("click", e => portClick(e, n.id, port.dataset.side));
+        });
+        const title = el.querySelector(".node-title");
+        title.textContent = n.text;
+        if (state.editingId === n.id) {
+          title.addEventListener("input", () => { n.text = title.textContent || ""; renderLinks(); });
+          title.addEventListener("keydown", editableKeydown);
+          title.addEventListener("blur", () => {
+            if (state.editingId === n.id) {
+              n.text = (title.textContent || "Untitled").trim();
+              state.editingId = null;
+              render();
+            }
+          });
+        }
+        el.addEventListener("pointerdown", nodePointerDown);
+        el.addEventListener("dblclick", e => {
+          e.stopPropagation();
+          e.preventDefault();
+          clearPendingNodeClick();
+          finishEdit();
+          toggleNodeCollapse(n.id);
+        });
+        canvas.appendChild(el);
+      });
+
+      renderLinks();
+      observeNodeSizes();
+      updateHistoryUi();
+      updateCanvasTitle();
+      redrawLinksSoon();
+
+      if (state.editingId) {
+        const title = document.querySelector(`[data-id="${CSS.escape(state.editingId)}"] .node-title`);
+        if (title) {
+          const pt = state.editCaretPoint;
+          state.editCaretPoint = null;
+          title.focus();
+          if (pt) placeCaretAtPoint(title, pt.x, pt.y);
+          else placeCaretEnd(title);
+        }
+      }
+    }
+
+    function observeNodeSizes() {
+      if (!window.ResizeObserver) return;
+      if (linksResizeObserver) linksResizeObserver.disconnect();
+      linksResizeObserver = new ResizeObserver(() => {
+        clearTimeout(linksResizeTimer);
+        linksResizeTimer = setTimeout(renderLinks, 20);
+      });
+      canvas.querySelectorAll(".node").forEach(el => linksResizeObserver.observe(el));
+    }
+
+    function renderLinks() {
+      syncLinksLayerSize();
+      links.innerHTML = "";
+      const stroke = css("--accent");
+      const stroke2 = css("--accent-2");
+      links.innerHTML = `
+        <defs>
+          <linearGradient id="edgeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="${stroke}" stop-opacity=".82"/>
+            <stop offset="100%" stop-color="${stroke2}" stop-opacity=".82"/>
+          </linearGradient>
+        </defs>
+      `;
+      state.nodes.filter(n => n.parent && getNode(n.parent) && linkEndpointsVisible(n.parent, n.id)).forEach(n => {
+        const sides = treeLinkSides(n);
+        appendLinkPath(connectorPathAnchored(n.parent, n.id, sides.fromSide, sides.toSide), {
+          childId: n.id,
+          strokeWidth: getNode(n.parent).parent === null ? 4 : 3,
+          selected: state.selectedLinkId === n.id && !state.selectedExtraLinkId
+        });
+      });
+
+      ensureExtraLinks();
+      state.extraLinks.forEach(link => {
+        if (!getNode(link.from) || !getNode(link.to)) return;
+        if (!linkEndpointsVisible(link.from, link.to)) return;
+        appendLinkPath(connectorPathAnchored(link.from, link.to, link.fromSide, link.toSide), {
+          extraLinkId: link.id,
+          strokeWidth: 3,
+          selected: state.selectedExtraLinkId === link.id
+        });
+      });
+
+      if (state.linkDraft) {
+        const endX = state.linkDraft.endX ?? state.linkDraft.anchorX;
+        const endY = state.linkDraft.endY ?? state.linkDraft.anchorY;
+        const preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        preview.setAttribute("class", "link-preview");
+        preview.setAttribute("d", connectorPathFromPoints(state.linkDraft.anchorX, state.linkDraft.anchorY, endX, endY));
+        preview.setAttribute("fill", "none");
+        preview.setAttribute("stroke-linecap", "round");
+        preview.setAttribute("stroke-linejoin", "round");
+        links.appendChild(preview);
+      }
+    }
+
+    function redrawLinksSoon() {
+      requestAnimationFrame(() => {
+        renderLinks();
+        requestAnimationFrame(() => {
+          renderLinks();
+          requestAnimationFrame(renderLinks);
+        });
+      });
+    }
+
+    function markSelected(id) {
+      if (!getNode(id)) return;
+      state.selectedId = id;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      canvas.querySelectorAll(".node.selected").forEach(el => el.classList.remove("selected"));
+      const el = canvas.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (el) el.classList.add("selected");
+      updateDeleteUi();
+    }
+
+    function selectLink(childId) {
+      const child = getNode(childId);
+      if (!child?.parent) return;
+      finishEdit();
+      cancelLinkDraft(false);
+      state.selectedLinkId = childId;
+      state.selectedExtraLinkId = null;
+      state.selectedId = child.id;
+      state.editingId = null;
+      render();
+      setStatus("Connector selected");
+    }
+
+    function selectExtraLink(linkId) {
+      const link = getExtraLink(linkId);
+      if (!link) return;
+      finishEdit();
+      cancelLinkDraft(false);
+      state.selectedExtraLinkId = linkId;
+      state.selectedLinkId = null;
+      state.selectedId = link.to;
+      state.editingId = null;
+      render();
+      setStatus("Connector selected");
+    }
+
+    function selectNode(id) {
+      if (!getNode(id)) return;
+      state.selectedId = id;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.editingId = null;
+      cancelLinkDraft(false);
+      render();
+    }
+
+    function tryCompleteLink(targetId, toSide = null) {
+      if (!state.linkDraft?.armed || state.linkDraft.fromId === targetId) return false;
+      commit("Snapshot");
+      const fromSide = normSide(state.linkDraft.fromSide);
+      const resolvedToSide = toSide ? normSide(toSide) : inferLinkToSide(state.linkDraft.fromId, targetId, fromSide);
+      if (connectNodes(state.linkDraft.fromId, targetId, fromSide, resolvedToSide)) {
+        state.selectedId = targetId;
+        state.justLinked = true;
+        setStatus("Connector added");
+        setTimeout(() => { state.justLinked = false; }, 0);
+      } else {
+        setStatus("Cannot connect here");
+      }
+      state.linkDraft = null;
+      render();
+      return true;
+    }
+
+    function armConnector(nodeId, side) {
+      finishEdit();
+      const anchor = linkAnchor(nodeId, side);
+      state.linkDraft = {
+        fromId: nodeId,
+        fromSide: side,
+        anchorX: anchor.x,
+        anchorY: anchor.y,
+        armed: true
+      };
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.selectedId = nodeId;
+      render();
+      setStatus(`Click another node (or its +) to connect from ${side}`);
+    }
+
+    function portClick(e, nodeId, side) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (state.linkDraft?.armed) {
+        if (nodeId === state.linkDraft.fromId) {
+          if (state.linkDraft.fromSide === side) {
+            cancelLinkDraft();
+            setStatus("Connector cancelled");
+          } else {
+            const anchor = linkAnchor(nodeId, side);
+            state.linkDraft.fromSide = side;
+            state.linkDraft.anchorX = anchor.x;
+            state.linkDraft.anchorY = anchor.y;
+            render();
+            setStatus(`Connect from ${side}`);
+          }
+          return;
+        }
+        tryCompleteLink(nodeId, side);
+        return;
+      }
+
+      armConnector(nodeId, side);
+    }
+
+    function cancelLinkDraft(rerender = true) {
+      if (!state.linkDraft) return;
+      state.linkDraft = null;
+      if (rerender) render();
+    }
+
+    function connectNodes(fromId, toId, fromSide, toSide) {
+      const parent = getNode(fromId);
+      const child = getNode(toId);
+      if (!parent || !child || parent.id === child.id) return false;
+      if (subtreeIds(toId).has(fromId)) return false;
+      if (child.parent === fromId || findExtraLink(fromId, toId)) return false;
+
+      fromSide = normSide(fromSide || inferLinkFromSide(fromId, toId, toSide));
+      toSide = normSide(toSide || inferLinkToSide(fromId, toId, fromSide));
+
+      ensureExtraLinks();
+
+      if (!child.parent) {
+        child.parent = parent.id;
+        child.side = inferSide(child) || (child.x + nodeBox(child).w / 2 < parent.x + nodeBox(parent).w / 2 ? "left" : "right");
+        child.parentFromSide = fromSide;
+        child.parentToSide = toSide;
+        child.order = childrenOnSide(parent.id, child.side).length;
+        normalizeSiblingOrders(parent.id, child.side);
+        state.selectedLinkId = toId;
+        state.selectedExtraLinkId = null;
+        return true;
+      }
+
+      const link = { id: linkUid(), from: fromId, to: toId, fromSide, toSide };
+      state.extraLinks.push(link);
+      state.selectedExtraLinkId = link.id;
+      state.selectedLinkId = null;
+      return true;
+    }
+
+    function beginEdit(id, clear = false, clientX = null, clientY = null) {
+      const n = getNode(id);
+      if (!n) return;
+      if (state.editingId && state.editingId !== id) finishEdit();
+      state.selectedId = id;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.editingId = id;
+      state.editCaretPoint = clientX != null && clientY != null ? { x: clientX, y: clientY } : null;
+      if (clear) n.text = "";
+      render();
+      redrawLinksSoon();
+    }
+
+    function placeCaretEnd(el) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function placeCaretAtPoint(el, x, y) {
+      el.focus();
+      const doc = document;
+      if (doc.caretPositionFromPoint) {
+        const pos = doc.caretPositionFromPoint(x, y);
+        if (pos) {
+          const range = doc.createRange();
+          range.setStart(pos.offsetNode, pos.offset);
+          range.collapse(true);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          return;
+        }
+      }
+      if (doc.caretRangeFromPoint) {
+        const range = doc.caretRangeFromPoint(x, y);
+        if (range) {
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          return;
+        }
+      }
+      placeCaretEnd(el);
+    }
+
+    function insertCharInEdit(char) {
+      const id = state.editingId;
+      if (!id) return;
+      const title = document.querySelector(`[data-id="${CSS.escape(id)}"] .node-title`);
+      const n = getNode(id);
+      if (!title || !n) return;
+      title.focus();
+      if (document.execCommand("insertText", false, char)) {
+        n.text = title.textContent || "";
+      } else {
+        n.text = (n.text || "") + char;
+        title.textContent = n.text;
+        placeCaretEnd(title);
+      }
+      renderLinks();
+    }
+
+    function editableKeydown(e) {
+      if (e.key === "Enter" && e.shiftKey) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (state.linkDraft) cancelLinkDraft();
+        else {
+          finishEdit();
+          render();
+        }
+      }
+    }
+
+    function finishEdit() {
+      if (!state.editingId) return;
+      const el = document.querySelector(`[data-id="${CSS.escape(state.editingId)}"] .node-title`);
+      const n = getNode(state.editingId);
+      if (n && el) {
+        n.text = (el.textContent || "Untitled").trim();
+        el.removeAttribute("contenteditable");
+      }
+      state.editingId = null;
+    }
+
+    function subtreeMetrics(rootId) {
+      const kids = childrenOf(rootId);
+      if (!kids.length) return { leaves: 1, height: 1 };
+      const childMetrics = kids.map(k => subtreeMetrics(k.id));
+      return {
+        leaves: childMetrics.reduce((sum, m) => sum + m.leaves, 0),
+        height: 1 + Math.max(...childMetrics.map(m => m.height))
+      };
+    }
+
+    const LAYOUT_LABELS = { packed: "Packed", flow: "Flow", portrait: "Portrait", landscape: "Landscape", radial: "Radial" };
+    const NODE_MAX_CHARS = 32;
+    const NODE_LINE_HEIGHT = 23;
+    const NODE_VPAD = 26;
+    const PACKED_X_GAP = [320, 290, 265, 245];
+    const PACKED_BRANCH_GAP = [56, 44, 36, 30];
+
+    function packedXGap(depth) {
+      return PACKED_X_GAP[Math.min(depth, PACKED_X_GAP.length - 1)];
+    }
+
+    function packedBranchGap(depth) {
+      return PACKED_BRANCH_GAP[Math.min(depth, PACKED_BRANCH_GAP.length - 1)];
+    }
+
+    function nodeDepth(id) {
+      let d = 0;
+      let n = getNode(id);
+      while (n?.parent) {
+        d++;
+        n = getNode(n.parent);
+      }
+      return d;
+    }
+
+    function branchSideOf(nodeId, mapRootId) {
+      let n = getNode(nodeId);
+      while (n && n.id !== mapRootId) {
+        if (n.side === "left" || n.side === "right") return n.side;
+        n = n.parent ? getNode(n.parent) : null;
+      }
+      return inferSide(getNode(nodeId)) || "right";
+    }
+
+    function estimateNodeHeight(n) {
+      const words = String(n.text || "Untitled").split(/\s+/).filter(Boolean);
+      if (!words.length) return 52;
+      let lines = 1;
+      let lineLen = 0;
+      words.forEach(w => {
+        const next = lineLen ? lineLen + 1 + w.length : w.length;
+        if (next > NODE_MAX_CHARS && lineLen) {
+          lines++;
+          lineLen = w.length;
+        } else {
+          lineLen = next;
+        }
+      });
+      return Math.max(52, Math.ceil(lines * NODE_LINE_HEIGHT + NODE_VPAD + 6));
+    }
+
+    function estimateNodeWidth(n) {
+      const words = String(n.text || "Untitled").split(/\s+/).filter(Boolean);
+      let maxLine = 0;
+      let lineLen = 0;
+      words.forEach(w => {
+        const next = lineLen ? lineLen + 1 + w.length : w.length;
+        if (next > NODE_MAX_CHARS && lineLen) {
+          maxLine = Math.max(maxLine, lineLen);
+          lineLen = w.length;
+        } else {
+          lineLen = next;
+        }
+      });
+      maxLine = Math.max(maxLine, lineLen);
+      const est = Math.min(280, Math.max(110, maxLine * 7.2 + 28));
+      const el = canvas.querySelector(`[data-id="${CSS.escape(n.id)}"]`);
+      if (el) return Math.max(est, measureNode(n).w || est);
+      return est;
+    }
+
+    function nodeLayoutHeight(n) {
+      const el = canvas.querySelector(`[data-id="${CSS.escape(n.id)}"]`);
+      if (el) {
+        const m = measureNode(n);
+        return Math.max(52, Math.ceil((m.h || estimateNodeHeight(n)) + 4));
+      }
+      return estimateNodeHeight(n);
+    }
+
+    function nodeLayoutRect(n) {
+      const h = nodeLayoutHeight(n);
+      const w = estimateNodeWidth(n);
+      return { left: n.x, top: n.y, right: n.x + w, bottom: n.y + h, w, h, id: n.id };
+    }
+
+    function shiftSubtree(rootId, dy) {
+      if (!dy) return;
+      const ids = subtreeIds(rootId);
+      state.nodes.forEach(n => {
+        if (ids.has(n.id)) n.y += dy;
+      });
+    }
+
+    function subtreeBounds(nodeId) {
+      const ids = [...subtreeIds(nodeId)];
+      let minY = Infinity;
+      let maxY = -Infinity;
+      ids.forEach(id => {
+        const n = getNode(id);
+        if (!n) return;
+        const h = nodeLayoutHeight(n);
+        minY = Math.min(minY, n.y);
+        maxY = Math.max(maxY, n.y + h);
+      });
+      if (!Number.isFinite(minY)) return { minY: 0, maxY: 52, height: 52 };
+      return { minY, maxY, height: maxY - minY };
+    }
+
+    function alignParentToChildBlock(parentId, childIds) {
+      const parent = getNode(parentId);
+      if (!parent || !childIds.length) return;
+      const minY = Math.min(...childIds.map(id => subtreeBounds(id).minY));
+      const maxY = Math.max(...childIds.map(id => subtreeBounds(id).maxY));
+      parent.y = (minY + maxY) / 2 - nodeLayoutHeight(parent) / 2;
+    }
+
+    function stackChildrenVertically(childIds, startY, branchGap) {
+      let cursor = startY;
+      childIds.forEach(id => {
+        const b = subtreeBounds(id);
+        shiftSubtree(id, cursor - b.minY);
+        cursor = subtreeBounds(id).maxY + branchGap;
+      });
+      return cursor - branchGap;
+    }
+
+    function layoutSubtreePacked(parentId, side, options = {}) {
+      const parent = getNode(parentId);
+      if (!parent) return 0;
+
+      const depth = options.depth ?? nodeDepth(parentId);
+      const kids = childrenOnSide(parentId, side);
+      if (!kids.length) return nodeLayoutHeight(parent);
+
+      const dir = side === "left" ? -1 : 1;
+      const xGap = options.xGap ?? packedXGap(depth);
+      const branchGap = options.branchGap ?? packedBranchGap(depth);
+
+      kids.forEach((kid, i) => {
+        kid.order = i;
+        kid.side = side;
+        kid.x = parent.x + dir * xGap;
+        kid.y = 0;
+        layoutSubtreePacked(kid.id, side, { depth: depth + 1, xGap, branchGap });
+      });
+
+      const bounds = kids.map(k => subtreeBounds(k.id));
+      const totalH = bounds.reduce((s, b) => s + b.height, 0) + Math.max(0, kids.length - 1) * branchGap;
+      const blockTop = parent.y + nodeLayoutHeight(parent) / 2 - totalH / 2;
+      stackChildrenVertically(kids.map(k => k.id), blockTop, branchGap);
+      if (parent.parent !== null) alignParentToChildBlock(parentId, kids.map(k => k.id));
+
+      return totalH;
+    }
+
+    function resolveSiblingBands(parentId, branchSide, branchGap) {
+      const kids = childrenOnSide(parentId, branchSide);
+      if (kids.length < 2) return;
+      const gap = branchGap ?? packedBranchGap(nodeDepth(parentId));
+      const bands = kids.map(kid => ({
+        id: kid.id,
+        ...subtreeBounds(kid.id)
+      })).sort((a, b) => a.minY - b.minY);
+
+      for (let i = 1; i < bands.length; i++) {
+        const prev = bands[i - 1];
+        const cur = bands[i];
+        const minTop = prev.maxY + gap;
+        if (cur.minY < minTop) {
+          const dy = minTop - cur.minY;
+          shiftSubtree(cur.id, dy);
+          cur.minY += dy;
+          cur.maxY += dy;
+        }
+      }
+    }
+
+    function rectsOverlapY(a, b, gap = 16) {
+      return a.top < b.bottom + gap && b.top < a.bottom + gap;
+    }
+
+    function rectsOverlapX(a, b, gap = 12) {
+      return a.left < b.right + gap && b.left < a.right + gap;
+    }
+
+    function resolveGlobalCollisions(mapRootId, minGap = 18) {
+      const root = getNode(mapRootId);
+      if (!root) return false;
+      let moved = false;
+
+      ["left", "right"].forEach(side => {
+        const ids = [...subtreeIds(mapRootId)].filter(id => {
+          if (id === mapRootId) return false;
+          if (!isNodeVisible(id)) return false;
+          return branchSideOf(id, mapRootId) === side;
+        });
+
+        const rects = ids.map(id => nodeLayoutRect(getNode(id))).sort((a, b) => a.top - b.top || a.left - b.left);
+
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i];
+            const b = rects[j];
+            if (!rectsOverlapX(a, b)) continue;
+            if (!rectsOverlapY(a, b, minGap)) continue;
+            const dy = a.bottom + minGap - b.top;
+            if (dy > 0) {
+              shiftSubtree(b.id, dy);
+              b.top += dy;
+              b.bottom += dy;
+              moved = true;
+            }
+          }
+        }
+      });
+
+      return moved;
+    }
+
+    function centerRootBetweenSides(mapRootId) {
+      const root = getNode(mapRootId);
+      if (!root) return;
+      const branches = [
+        ...childrenOnSide(mapRootId, "left"),
+        ...childrenOnSide(mapRootId, "right")
+      ];
+      if (!branches.length) return;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      branches.forEach(k => {
+        const b = subtreeBounds(k.id);
+        minY = Math.min(minY, b.minY);
+        maxY = Math.max(maxY, b.maxY);
+      });
+      const targetY = (minY + maxY) / 2 - nodeLayoutHeight(root) / 2;
+      shiftSubtree(mapRootId, targetY - root.y);
+    }
+
+    function runPackedLayoutPasses(mapRootId = null, measurePasses = 3) {
+      const rootList = roots().filter(r => !mapRootId || r.id === mapRootId);
+      rootList.forEach(root => {
+        for (let pass = 0; pass < measurePasses; pass++) {
+          layoutBranchFrom(root.id);
+          rootList.forEach(r => {
+            resolveSiblingBands(r.id, "left", packedBranchGap(0));
+            resolveSiblingBands(r.id, "right", packedBranchGap(0));
+          });
+          for (let i = 0; i < 16; i++) {
+            if (!resolveGlobalCollisions(root.id)) break;
+          }
+          centerRootBetweenSides(root.id);
+          if (pass < measurePasses - 1) render();
+        }
+      });
+    }
+
+    function nextChildPosition(parent, sideName = null) {
+      const root = parent.parent === null;
+      const inherited = parent.side || inferSide(parent) || "right";
+      const side = sideName || (root ? (childrenOnSide(parent.id, "right").length <= childrenOnSide(parent.id, "left").length ? "right" : "left") : inherited);
+      const dir = side === "left" ? -1 : 1;
+      const kids = childrenOnSide(parent.id, side);
+      const index = kids.length;
+      const spacing = 104;
+      return {
+        side,
+        order: index,
+        x: parent.x + dir * (root ? 300 : 250),
+        y: parent.y + (index - Math.max(0, kids.length - 1) / 2) * spacing
+      };
+    }
+
+    function layoutSubtree(parentId, side, options = {}) {
+      const parent = getNode(parentId);
+      if (!parent) return 0;
+
+      const kids = childrenOnSide(parentId, side);
+      if (!kids.length) return 70;
+
+      const dir = side === "left" ? -1 : 1;
+      const xGap = options.xGap || 255;
+      const yGap = options.yGap || 92;
+      const branchGap = options.branchGap || 38;
+
+      const heights = kids.map(k => Math.max(72, subtreeMetrics(k.id).leaves * yGap));
+      const total = heights.reduce((a, b) => a + b, 0) + Math.max(0, kids.length - 1) * branchGap;
+
+      let cursor = parent.y + nodeLayoutHeight(parent) / 2 - total / 2;
+      kids.forEach((kid, i) => {
+        const h = heights[i];
+        const nh = nodeLayoutHeight(kid);
+        kid.order = i;
+        kid.side = side;
+        kid.x = parent.x + dir * xGap;
+        kid.y = cursor + Math.max(0, (h - nh) / 2);
+        layoutSubtree(kid.id, side, {
+          xGap: Math.max(215, xGap - 18),
+          yGap,
+          branchGap
+        });
+        cursor += h + branchGap;
+      });
+
+      return total;
+    }
+
+    function layoutBranchFrom(parentId, side = null) {
+      const parent = getNode(parentId);
+      if (!parent) return;
+      const layoutFn = state.layoutMode === "flow" ? layoutSubtree : layoutSubtreePacked;
+      const sides = side ? [side] : ["left", "right"];
+      sides.forEach(s => layoutFn(parentId, s));
+    }
+
+    /* ── Portrait (top-down tree) ─────────────────────────────── */
+    function layoutPortrait(onlyRootId = null) {
+      const X_GAP = 36, Y_GAP = 70, NW = 150, NH = 44;
+      function sw(id) {
+        const kids = childrenOf(id);
+        return kids.length ? Math.max(NW, kids.reduce((s, k) => s + sw(k.id) + X_GAP, -X_GAP)) : NW;
+      }
+      function place(id, cx, depth) {
+        const n = getNode(id); if (!n) return;
+        n.x = cx - NW / 2;
+        n.y = depth * (NH + Y_GAP);
+        const kids = childrenOf(id); if (!kids.length) return;
+        const total = kids.reduce((s, k) => s + sw(k.id) + X_GAP, -X_GAP);
+        let x = cx - total / 2;
+        kids.forEach(k => { const w = sw(k.id); place(k.id, x + w / 2, depth + 1); x += w + X_GAP; });
+      }
+      const rootList = roots().filter(r => !onlyRootId || r.id === onlyRootId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      let ox = 0;
+      rootList.forEach(root => { const w = sw(root.id); place(root.id, ox + w / 2, 0); ox += w + 300; });
+    }
+
+    /* ── Landscape (left-to-right tree) ──────────────────────── */
+    function layoutLandscape(onlyRootId = null) {
+      const X_GAP = 200, Y_GAP = 24, NH = 44;
+      function sh(id) {
+        const kids = childrenOf(id);
+        return kids.length ? Math.max(NH, kids.reduce((s, k) => s + sh(k.id) + Y_GAP, -Y_GAP)) : NH;
+      }
+      function place(id, depth, cy) {
+        const n = getNode(id); if (!n) return;
+        n.x = depth * X_GAP;
+        n.y = cy - NH / 2;
+        const kids = childrenOf(id); if (!kids.length) return;
+        const total = kids.reduce((s, k) => s + sh(k.id) + Y_GAP, -Y_GAP);
+        let y = cy - total / 2;
+        kids.forEach(k => { const h = sh(k.id); place(k.id, depth + 1, y + h / 2); y += h + Y_GAP; });
+      }
+      const rootList = roots().filter(r => !onlyRootId || r.id === onlyRootId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      let oy = 0;
+      rootList.forEach(root => { const h = sh(root.id); place(root.id, 0, oy + h / 2); oy += h + 300; });
+    }
+
+    /* ── Radial layout ────────────────────────────────────────── */
+    function layoutRadial(onlyRootId = null) {
+      const BASE_R = 320, R_STEP = 260;
+      function leafCount(id) {
+        const kids = childrenOf(id);
+        return kids.length ? kids.reduce((s, k) => s + leafCount(k.id), 0) : 1;
+      }
+      function place(id, cx, cy, a0, a1, depth) {
+        const n = getNode(id); if (!n) return;
+        if (depth === 0) { n.x = cx; n.y = cy; }
+        else {
+          const a = (a0 + a1) / 2;
+          const r = BASE_R + (depth - 1) * R_STEP;
+          n.x = cx + r * Math.cos(a);
+          n.y = cy + r * Math.sin(a);
+        }
+        const kids = childrenOf(id); if (!kids.length) return;
+        const total = kids.reduce((s, k) => s + leafCount(k.id), 0);
+        let a = a0;
+        kids.forEach(k => { const span = (a1 - a0) * (leafCount(k.id) / total); place(k.id, cx, cy, a, a + span, depth + 1); a += span; });
+      }
+      roots().filter(r => !onlyRootId || r.id === onlyRootId)
+        .forEach((root, i) => place(root.id, i * 1400, 0, -Math.PI, Math.PI, 0));
+    }
+
+    function runLayout(onlyRootId = null) {
+      if (state.layoutMode === "packed") runPackedLayoutPasses(onlyRootId, 2);
+      else if (state.layoutMode === "portrait") layoutLandscape(onlyRootId);
+      else if (state.layoutMode === "landscape") layoutPortrait(onlyRootId);
+      else if (state.layoutMode === "radial") layoutRadial(onlyRootId);
+      else layoutFlow(onlyRootId);
+    }
+
+    function estimateNodeBox(n) {
+      const el = canvas.querySelector(`[data-id="${CSS.escape(n.id)}"]`);
+      if (el) {
+        const m = measureNode(n);
+        return { left: m.x, top: m.y, right: m.x + m.w, bottom: m.y + m.h, w: m.w, h: m.h };
+      }
+      const w = NODE_SIZE_FALLBACK.w;
+      const h = NODE_SIZE_FALLBACK.h;
+      return { left: n.x, top: n.y, right: n.x + w, bottom: n.y + h, w, h };
+    }
+
+    function layoutFlow(onlyRootId = null) {
+      const rootList = roots()
+        .filter(r => !onlyRootId || r.id === onlyRootId)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.x - b.x);
+      rootList.forEach((root, index) => {
+        root.order = index;
+        layoutBranchFrom(root.id);
+      });
+      if (state.layoutMode === "packed") {
+        rootList.forEach(root => {
+          resolveSiblingBands(root.id, "left", packedBranchGap(0));
+          resolveSiblingBands(root.id, "right", packedBranchGap(0));
+          for (let i = 0; i < 8; i++) {
+            if (!resolveGlobalCollisions(root.id)) break;
+          }
+        });
+      }
+    }
+
+    function fitViewToMap(visibleOnly = true) {
+      const padding = 48;
+      render();
+      const nodes = visibleOnly ? state.nodes.filter(n => isNodeVisible(n.id)) : state.nodes;
+      if (!nodes.length) return;
+      const boxes = nodes.map(estimateNodeBox);
+      const minX = Math.min(...boxes.map(b => b.left)) - padding;
+      const minY = Math.min(...boxes.map(b => b.top)) - padding;
+      const maxX = Math.max(...boxes.map(b => b.right)) + padding;
+      const maxY = Math.max(...boxes.map(b => b.bottom)) + padding;
+      const mapW = Math.max(1, maxX - minX);
+      const mapH = Math.max(1, maxY - minY);
+      const viewW = shell.clientWidth;
+      const viewH = shell.clientHeight;
+      const zoom = Math.min(viewW / mapW, viewH / mapH, 2.5);
+      state.zoom = Math.max(0.12, zoom);
+      state.pan.x = (viewW - mapW * state.zoom) / 2 - minX * state.zoom;
+      state.pan.y = (viewH - mapH * state.zoom) / 2 - minY * state.zoom;
+      applyCanvasTransform();
+    }
+
+    function reflowAll() {
+      commit("Snapshot");
+      runLayout();
+      render();
+      if (state.layoutMode === "packed") { runPackedLayoutPasses(null, 2); render(); }
+      fitViewToMap(true);
+      setStatus(`Layout reflowed — ${LAYOUT_LABELS[state.layoutMode] || state.layoutMode}`);
+    }
+
+    function branchMoveDelta(rootId, dx, dy) {
+      const ids = subtreeIds(rootId);
+      state.nodes.forEach(n => {
+        if (ids.has(n.id)) {
+          n.x += dx;
+          n.y += dy;
+        }
+      });
+    }
+
+    function addChild(startEditing = true, parentId = null) {
+      const parent = getNode(parentId ?? state.editingId ?? state.selectedId);
+      if (!parent) return;
+      commit("Snapshot");
+
+      const pos = nextChildPosition(parent);
+      const child = {
+        id: uid(),
+        text: "New idea",
+        x: pos.x,
+        y: pos.y,
+        parent: parent.id,
+        side: pos.side,
+        order: pos.order
+      };
+
+      state.nodes.push(child);
+      normalizeSiblingOrders(parent.id, child.side);
+      layoutBranchFrom(parent.id, child.side);
+
+      state.selectedId = child.id;
+      state.editingId = null;
+      render();
+      if (startEditing) beginEdit(child.id, true);
+      else redrawLinksSoon();
+      setStatus("Child added");
+    }
+
+    function addSibling(startEditing = true, anchorId = null) {
+      const selected = getNode(anchorId ?? state.editingId ?? state.selectedId);
+      if (!selected) return;
+      if (!selected.parent) return addChild(startEditing, selected.id);
+      const parent = getNode(selected.parent);
+      commit("Snapshot");
+      const siblings = childrenOf(parent.id);
+      const selectedIndex = siblings.findIndex(n => n.id === selected.id);
+      const side = selected.side || inferSide(selected) || "right";
+      const child = {
+        id: uid(),
+        text: "New idea",
+        x: selected.x,
+        y: selected.y + 84,
+        parent: parent.id,
+        side,
+        order: (selected.order ?? childrenOnSide(parent.id, side).length) + .5
+      };
+      state.nodes.push(child);
+      normalizeSiblingOrders(parent.id, child.side);
+      layoutBranchFrom(parent.id, child.side);
+      state.selectedId = child.id;
+      state.editingId = null;
+      render();
+      if (startEditing) beginEdit(child.id, true);
+      else redrawLinksSoon();
+      setStatus("Sibling added");
+    }
+
+    function addRoot() {
+      commit("Snapshot");
+      const world = screenToWorld(shell.clientWidth / 2, shell.clientHeight / 2);
+      const offset = roots().length * 32;
+      const root = { id: uid(), text: "New center", x: world.x + offset, y: world.y + offset, parent: null, side: null, order: roots().length };
+      state.nodes.push(root);
+      state.selectedId = root.id;
+      state.editingId = null;
+      render();
+      beginEdit(root.id, true);
+      setStatus("Center dropped");
+    }
+
+    function newMap() {
+      const world = screenToWorld(shell.clientWidth / 2, shell.clientHeight / 2);
+      const rootId = uid();
+      state.nodes = [{
+        id: rootId,
+        text: "Central Idea",
+        x: world.x,
+        y: world.y,
+        parent: null,
+        side: null,
+        order: 0
+      }];
+      state.selectedId = rootId;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.extraLinks = [];
+      state.linkDraft = null;
+      state.editingId = null;
+      state.clipboard = null;
+      state.canvasId = null;
+      state.canvasName = "Untitled";
+      state.canvasCreatedAt = null;
+      state.undo = [];
+      state.redo = [];
+      state.dirty = true;
+      render();
+      beginEdit(rootId, true);
+      setStatus("New map created");
+    }
+
+    function deleteExtraLink(linkId) {
+      if (!getExtraLink(linkId)) return;
+      commit("Snapshot");
+      state.extraLinks = state.extraLinks.filter(l => l.id !== linkId);
+      state.selectedExtraLinkId = null;
+      render();
+      setStatus("Connector removed");
+    }
+
+    function deleteLink(childId) {
+      const child = getNode(childId);
+      if (!child?.parent) return;
+      commit("Snapshot");
+      const oldParent = child.parent;
+      const oldSide = child.side || inferSide(child);
+      child.parent = null;
+      child.side = null;
+      child.order = roots().length;
+      normalizeSiblingOrders(oldParent, oldSide);
+      layoutBranchFrom(oldParent, oldSide);
+      state.selectedLinkId = null;
+      state.selectedId = child.id;
+      render();
+      setStatus("Connector removed");
+    }
+
+    function deleteSelected() {
+      if (state.selectedExtraLinkId) {
+        deleteExtraLink(state.selectedExtraLinkId);
+        return;
+      }
+      if (state.selectedLinkId) {
+        deleteLink(state.selectedLinkId);
+        return;
+      }
+      const selected = getNode(state.selectedId);
+      if (!selected) return;
+      if (selected.parent === null && roots().length === 1) return setStatus("Keep at least one center node");
+      commit("Snapshot");
+      const ids = subtreeIds(state.selectedId);
+      state.nodes = state.nodes.filter(n => !ids.has(n.id));
+      ensureExtraLinks();
+      state.extraLinks = state.extraLinks.filter(l => !ids.has(l.from) && !ids.has(l.to));
+      const parent = selected.parent ? getNode(selected.parent) : null;
+      state.selectedId = parent?.id || state.nodes[0]?.id;
+      state.selectedLinkId = null;
+      state.selectedExtraLinkId = null;
+      state.editingId = null;
+      render();
+      setStatus("Branch deleted");
+    }
+
+    function copySelected() {
+      const selected = getNode(state.selectedId);
+      if (!selected) return;
+      const ids = subtreeIds(selected.id);
+      const items = state.nodes.filter(n => ids.has(n.id)).map(n => ({ ...n }));
+      state.clipboard = { rootId: selected.id, nodes: items };
+      try {
+        navigator.clipboard?.writeText(JSON.stringify({ mindmapBranch: state.clipboard }, null, 2));
+      } catch {}
+      setStatus("Branch copied");
+    }
+
+    function pasteBranch() {
+      if (!state.clipboard) return setStatus("Nothing copied");
+      const target = getNode(state.selectedId);
+      if (!target) return;
+      commit("Snapshot");
+      const idMap = new Map();
+      state.clipboard.nodes.forEach(n => idMap.set(n.id, uid()));
+      const sourceRoot = state.clipboard.nodes.find(n => n.id === state.clipboard.rootId);
+      const anchor = target.parent === null ? nextChildPosition(target) : { x: target.x + 210, y: target.y + 82 };
+      const dx = anchor.x - sourceRoot.x;
+      const dy = anchor.y - sourceRoot.y;
+      const pasted = state.clipboard.nodes.map(n => ({
+        id: idMap.get(n.id),
+        text: n.text,
+        x: n.x + dx,
+        y: n.y + dy,
+        parent: n.id === sourceRoot.id ? target.id : idMap.get(n.parent),
+        side: n.id === sourceRoot.id ? (target.side || inferSide(target) || "right") : (n.side || "right"),
+        order: n.order ?? 0
+      }));
+      state.nodes.push(...pasted);
+      state.selectedId = idMap.get(sourceRoot.id);
+      state.editingId = null;
+      render();
+      setStatus("Branch pasted");
+    }
+
+    function clearDropTargets() {
+      document.querySelectorAll(".node.drop-left,.node.drop-right,.node.dragging").forEach(el => {
+        el.classList.remove("drop-left", "drop-right", "dragging");
+      });
+    }
+
+    function dropTargetAt(clientX, clientY, draggedId) {
+      const draggedIds = subtreeIds(draggedId);
+      const els = document.elementsFromPoint(clientX, clientY);
+      const targetEl = els.find(el => el.classList && el.classList.contains("node") && !draggedIds.has(el.dataset.id));
+      if (!targetEl) return null;
+      const target = getNode(targetEl.dataset.id);
+      if (!target) return null;
+      const rect = targetEl.getBoundingClientRect();
+      const side = clientX < rect.left + rect.width / 2 ? "left" : "right";
+      return { target, side, el: targetEl };
+    }
+
+    function highlightDropTarget(info, draggedId) {
+      clearDropTargets();
+      const dragEl = document.querySelector(`[data-id="${CSS.escape(draggedId)}"]`);
+      if (dragEl) dragEl.classList.add("dragging");
+      if (!info?.el) return;
+      info.el.classList.add(info.side === "left" ? "drop-left" : "drop-right");
+    }
+
+    function attachBranch(draggedId, targetId, toSide) {
+      const fromSide = inferLinkFromSide(draggedId, targetId, toSide);
+      return connectNodes(targetId, draggedId, fromSide, toSide);
+    }
+
+    function nodePointerDown(e) {
+      if (e.button !== 0) return;
+      if (e.target.closest(".node-port")) return;
+
+      const id = e.currentTarget.dataset.id;
+      const rootEl = e.currentTarget;
+      const n = getNode(id);
+      if (!n) return;
+
+      if (e.target.closest(".node-title") && state.editingId === id) return;
+
+      if (e.target.closest('[contenteditable="true"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      clearPendingNodeClick();
+
+      let moved = false;
+      let dragCommitted = false;
+      let currentDrop = null;
+      const clickPoint = { x: e.clientX, y: e.clientY };
+      const branchIds = subtreeIds(id);
+      const originals = new Map();
+      state.nodes.forEach(node => {
+        if (branchIds.has(node.id)) originals.set(node.id, { x: node.x, y: node.y });
+      });
+
+      const start = { x: e.clientX, y: e.clientY };
+      state.justDragged = false;
+
+      function nodeEl(nodeId) {
+        return canvas.querySelector(`[data-id="${CSS.escape(nodeId)}"]`);
+      }
+
+      rootEl.setPointerCapture(e.pointerId);
+      rootEl.style.cursor = "grabbing";
+
+      function move(ev) {
+        if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 4) {
+          moved = true;
+          state.justDragged = true;
+          dragCommitted = true;
+          if (state.editingId) finishEdit();
+          commit("Snapshot");
+          nodeEl(id)?.classList.add("dragging");
+        }
+        if (!moved) return;
+
+        const mx = (ev.clientX - start.x) / state.zoom;
+        const my = (ev.clientY - start.y) / state.zoom;
+
+        branchIds.forEach(nodeId => {
+          const o = originals.get(nodeId);
+          const node = getNode(nodeId);
+          if (!o || !node) return;
+          node.x = o.x + mx;
+          node.y = o.y + my;
+          const el = nodeEl(nodeId);
+          if (el) {
+            el.style.left = node.x + "px";
+            el.style.top = node.y + "px";
+          }
+        });
+
+        renderLinks();
+        currentDrop = dropTargetAt(ev.clientX, ev.clientY, n.id);
+        highlightDropTarget(currentDrop, n.id);
+      }
+
+      function up() {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+
+        if (rootEl.hasPointerCapture(e.pointerId)) rootEl.releasePointerCapture(e.pointerId);
+        rootEl.style.cursor = "grab";
+
+        if (moved) {
+          if (currentDrop) {
+            const attached = attachBranch(n.id, currentDrop.target.id, currentDrop.side);
+            if (attached) setStatus(`Attached to ${currentDrop.side} side`);
+          } else {
+            setStatus(branchIds.size > 1 ? "Branch moved" : "Node moved");
+          }
+          clearDropTargets();
+          render();
+          setTimeout(() => { state.justDragged = false; }, 0);
+          return;
+        }
+
+        clearPendingNodeClick();
+        if (state.justLinked) return;
+        if (tryCompleteLink(id)) return;
+        beginEdit(id, false, clickPoint.x, clickPoint.y);
+      }
+
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
+    }
+
+    // Multi-pointer pan + pinch-to-zoom
+    const shellPtrs = new Map(); // pointerId → {x,y}
+    let pinchBase = null; // {dist, midX, midY, zoom, panX, panY}
+
+    function shellPinchInfo() {
+      const pts = [...shellPtrs.values()];
+      if (pts.length < 2) return null;
+      const [a, b] = pts;
+      return {
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        midX: (a.x + b.x) / 2,
+        midY: (a.y + b.y) / 2,
+      };
+    }
+
+    shell.addEventListener("pointerdown", e => {
+      const world = screenToWorld(e.clientX - shell.getBoundingClientRect().left, e.clientY - shell.getBoundingClientRect().top);
+      state.lastPointerWorld = world;
+      if (e.target.closest(".node")) return;
+      finishEdit();
+      shell.setPointerCapture(e.pointerId);
+      shellPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (shellPtrs.size >= 2) {
+        const info = shellPinchInfo();
+        if (info) pinchBase = { ...info, zoom: state.zoom, panX: state.pan.x, panY: state.pan.y };
+      }
+    });
+
+    shell.addEventListener("pointermove", e => {
+      // Link draft tracking (doesn't need a captured pointer)
+      if (state.linkDraft?.armed && !shellPtrs.has(e.pointerId)) {
+        const portEl = document.elementsFromPoint(e.clientX, e.clientY)
+          .find(el => el.classList?.contains("node-port"));
+        const hostNode = portEl?.closest(".node");
+        if (portEl && hostNode && hostNode.dataset.id !== state.linkDraft.fromId) {
+          const anchor = linkAnchor(hostNode.dataset.id, portEl.dataset.side);
+          state.linkDraft.endX = anchor.x;
+          state.linkDraft.endY = anchor.y;
+        } else {
+          const world = clientToWorld(e.clientX, e.clientY);
+          state.linkDraft.endX = world.x;
+          state.linkDraft.endY = world.y;
+        }
+        renderLinks();
+      }
+
+      if (!shellPtrs.has(e.pointerId)) return;
+      const prev = shellPtrs.get(e.pointerId);
+      shellPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (shellPtrs.size >= 2) {
+        // Pinch-to-zoom
+        const info = shellPinchInfo();
+        if (!info || !pinchBase) return;
+        const rect = shell.getBoundingClientRect();
+        const scale = info.dist / pinchBase.dist;
+        const nextZoom = Math.min(2.5, Math.max(0.1, pinchBase.zoom * scale));
+        const mx = pinchBase.midX - rect.left;
+        const my = pinchBase.midY - rect.top;
+        state.zoom = nextZoom;
+        state.pan.x = mx - (mx - pinchBase.panX) * (nextZoom / pinchBase.zoom) + (info.midX - pinchBase.midX);
+        state.pan.y = my - (my - pinchBase.panY) * (nextZoom / pinchBase.zoom) + (info.midY - pinchBase.midY);
+        render();
+        scheduleSessionSave();
+      } else if (shellPtrs.size === 1) {
+        // Single-pointer pan
+        state.pan.x += e.clientX - prev.x;
+        state.pan.y += e.clientY - prev.y;
+        render();
+        scheduleSessionSave();
+      }
+    });
+
+    function shellPointerEnd(e) {
+      shellPtrs.delete(e.pointerId);
+      pinchBase = null;
+      // If one finger remains, re-anchor pan so next move is smooth
+      if (shellPtrs.size === 1) {
+        // nothing extra needed — next pointermove uses prev correctly
+      }
+    }
+
+    shell.addEventListener("pointerup", shellPointerEnd);
+    shell.addEventListener("pointercancel", shellPointerEnd);
+    shell.addEventListener("click", e => {
+      if (e.target.closest(".node-port")) return;
+      if (!e.target.closest(".node") && !e.target.closest(".link-hit")) {
+        finishEdit();
+        state.selectedLinkId = null;
+        state.selectedExtraLinkId = null;
+        cancelLinkDraft(false);
+        render();
+      }
+    });
+
+    shell.addEventListener("wheel", e => {
+      e.preventDefault();
+      const oldZoom = state.zoom;
+      const nextZoom = Math.min(2.2, Math.max(.35, oldZoom * (e.deltaY > 0 ? .92 : 1.08)));
+      const rect = shell.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      state.pan.x = mx - (mx - state.pan.x) * (nextZoom / oldZoom);
+      state.pan.y = my - (my - state.pan.y) * (nextZoom / oldZoom);
+      state.zoom = nextZoom;
+      render();
+      scheduleSessionSave();
+      setStatus(`Zoom ${Math.round(state.zoom * 100)}%`);
+    }, { passive: false });
+
+    function screenToWorld(x, y) {
+      return { x: (x - state.pan.x) / state.zoom, y: (y - state.pan.y) / state.zoom };
+    }
+
+    function exportData() {
+      return canvasPayload();
+    }
+
+    function exportCanvasFile() {
+      const payload = exportData();
+      const filename = `${slugify(state.canvasName)}.json`;
+      download(filename, "application/json", JSON.stringify(payload, null, 2));
+      setStatus(`Exported ${filename}`);
+    }
+
+    function download(name, type, content) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function bounds(padding = 90) {
+      render();
+      const boxes = state.nodes.map(measureNode);
+      const minX = Math.min(...boxes.map(b => b.x)) - padding;
+      const minY = Math.min(...boxes.map(b => b.y)) - padding;
+      const maxX = Math.max(...boxes.map(b => b.x + b.w)) + padding;
+      const maxY = Math.max(...boxes.map(b => b.y + b.h)) + padding;
+      return { minX, minY, width: maxX - minX, height: maxY - minY };
+    }
+
+    function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+    function escapeXml(str) {
+      return String(str).replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
+    }
+    function wrapText(text, max) {
+      const words = String(text || "Untitled").split(/\s+/);
+      const lines = [];
+      let line = "";
+      words.forEach(w => {
+        if ((line + " " + w).trim().length > max && line) { lines.push(line); line = w; }
+        else { line = (line + " " + w).trim(); }
+      });
+      if (line) lines.push(line);
+      return lines.slice(0, 5);
+    }
+
+    function offsetPath(d, ox, oy) {
+      return d.replace(/([MLC])\s*([-\d.]+)\s*([-\d.]+)/g, (_, cmd, x, y) =>
+        `${cmd} ${Number(x) - ox} ${Number(y) - oy}`
+      ).replace(/,\s*([-\d.]+)\s*([-\d.]+)/g, (_, x, y) =>
+        `, ${Number(x) - ox} ${Number(y) - oy}`
+      );
+    }
+
+    function nodeSvg(n, ox, oy) {
+      const b = measureNode(n);
+      const isRoot = !n.parent;
+      const nodeFill = css("--node");
+      const nodeTextColor = isRoot ? "#ffffff" : css("--node-text");
+      const lines = wrapText(n.text, 22);
+      const textSpans = lines.map((line, i) =>
+        `<tspan x="${b.x - ox + 15}" dy="${i === 0 ? 0 : 19}">${escapeXml(line)}</tspan>`
+      ).join("");
+      return `
+        <g>
+          ${isRoot
+            ? `<rect x="${b.x - ox}" y="${b.y - oy}" width="${b.w}" height="${b.h}" rx="16" fill="url(#nodeGradient)" filter="url(#shadow)"/>`
+            : `<rect x="${b.x - ox}" y="${b.y - oy}" width="${b.w}" height="${b.h}" rx="16" fill="${nodeFill}" stroke="${css("--line")}" filter="url(#shadow)"/>`
+          }
+          <text x="${b.x - ox + 15}" y="${b.y - oy + 26}" fill="${nodeTextColor}" font-family="Inter, Arial, sans-serif" font-size="${isRoot ? 16 : 15}" font-weight="800">${textSpans}</text>
+        </g>
+      `;
+    }
+
+    function exportSvgString() {
+      finishEdit();
+      render();
+      const b = bounds(100);
+      const ox = b.minX, oy = b.minY;
+      ensureExtraLinks();
+      const edgePaths = [
+        ...state.nodes.filter(n => n.parent).map(n => {
+          const sides = treeLinkSides(n);
+          const d = offsetPath(connectorPathAnchored(n.parent, n.id, sides.fromSide, sides.toSide), ox, oy);
+          return `<path d="${d}" fill="none" stroke="url(#edgeGradient)" stroke-width="${getNode(n.parent)?.parent === null ? 4 : 3}" stroke-linecap="round" stroke-linejoin="round" opacity=".9" ${state.connector === "dashed" ? 'stroke-dasharray="10 10"' : ""}/>`;
+        }),
+        ...state.extraLinks.map(link => {
+          if (!getNode(link.from) || !getNode(link.to)) return "";
+          const d = offsetPath(connectorPathAnchored(link.from, link.to, link.fromSide, link.toSide), ox, oy);
+          return `<path d="${d}" fill="none" stroke="url(#edgeGradient)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".9" ${state.connector === "dashed" ? 'stroke-dasharray="10 10"' : ""}/>`;
+        })
+      ].join("");
+
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(b.width)}" height="${Math.ceil(b.height)}" viewBox="0 0 ${Math.ceil(b.width)} ${Math.ceil(b.height)}">
+  <defs>
+    <linearGradient id="edgeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="${css("--accent")}"/>
+      <stop offset="100%" stop-color="${css("--accent-2")}"/>
+    </linearGradient>
+    <linearGradient id="nodeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${css("--accent")}"/>
+      <stop offset="100%" stop-color="${css("--accent-2")}"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0f172a" flood-opacity=".16"/>
+    </filter>
+  </defs>
+  <g>${edgePaths}</g>
+  <g>${state.nodes.map(n => nodeSvg(n, ox, oy)).join("")}</g>
+</svg>`;
+    }
+
+    function exportPng() {
+      const svg = exportSvgString();
+      const b = bounds(100);
+      const scale = 3;
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(b.width * scale);
+        c.height = Math.ceil(b.height * scale);
+        const ctx = c.getContext("2d");
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        c.toBlob(blob => download("mindmap-transparent-large.png", "image/png", blob), "image/png");
+        URL.revokeObjectURL(url);
+        setStatus("PNG exported");
+      };
+      img.src = url;
+    }
+
+    document.getElementById("saveCanvas").addEventListener("click", () => saveCanvas());
+    document.getElementById("saveCanvasAs").addEventListener("click", () => saveCanvas({ asNew: true }));
+    document.getElementById("deleteSavedCanvas").addEventListener("click", () => deleteSavedCanvas());
+    document.getElementById("exportBtn").addEventListener("click", exportCanvasFile);
+    document.getElementById("shareLinkBtn").addEventListener("click", () => copyShareLink());
+    canvasPicker.addEventListener("change", e => {
+      const id = e.target.value;
+      if (id && id !== state.canvasId) loadCanvas(id);
+      else if (state.canvasId) e.target.value = state.canvasId;
+    });
+
+    document.getElementById("newMap").addEventListener("click", newMap);
+    document.getElementById("addChild").addEventListener("click", () => addChild(true));
+    document.getElementById("addSibling").addEventListener("click", () => addSibling(true));
+    document.getElementById("addRoot").addEventListener("click", addRoot);
+    document.getElementById("deleteNode").addEventListener("click", deleteSelected);
+    document.getElementById("cancelConnect").addEventListener("click", () => {
+      if (!state.linkDraft) return;
+      cancelLinkDraft();
+      setStatus("Connector cancelled");
+    });
+    document.getElementById("reflowBtn").addEventListener("click", reflowAll);
+    document.getElementById("fitViewBtn").addEventListener("click", () => {
+      fitViewToMap(true);
+      setStatus(`Fit view ${Math.round(state.zoom * 100)}%`);
+    });
+    document.getElementById("layoutPicker").addEventListener("change", e => {
+      state.layoutMode = e.target.value;
+      markDirty();
+      reflowAll();
+    });
+    document.getElementById("undoBtn").addEventListener("click", undo);
+    document.getElementById("redoBtn").addEventListener("click", redo);
+
+    // ── View menu radio items ──
+    function updateViewMenuRadios() {
+      document.querySelectorAll(".menu-radio").forEach(btn => {
+        const sel = document.getElementById(btn.dataset.picker);
+        btn.setAttribute("aria-checked", sel && sel.value === btn.dataset.value ? "true" : "false");
+      });
+    }
+
+    document.querySelectorAll(".menu-radio").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sel = document.getElementById(btn.dataset.picker);
+        if (!sel) return;
+        sel.value = btn.dataset.value;
+        sel.dispatchEvent(new Event("change"));
+        updateViewMenuRadios();
+      });
+    });
+
+    // ── Desktop dropdown menus ──
+    const menuGroups = document.querySelectorAll(".menu-group");
+
+    function closeAllMenus(except = null) {
+      menuGroups.forEach(g => { if (g !== except) g.classList.remove("open"); });
+    }
+
+    menuGroups.forEach(group => {
+      const trigger = group.querySelector(".menu-trigger");
+      if (!trigger) return;
+      trigger.addEventListener("click", e => {
+        e.stopPropagation();
+        const wasOpen = group.classList.contains("open");
+        closeAllMenus();
+        if (!wasOpen) group.classList.add("open");
+      });
+      // Close when any item inside is activated
+      group.querySelector(".menu-dropdown")?.addEventListener("click", e => {
+        if (e.target.closest("button:not(:disabled), a")) {
+          setTimeout(() => closeAllMenus(), 80);
+        }
+      });
+      // Selects inside dropdowns: keep dropdown open, just handle change
+      group.querySelector(".menu-dropdown")?.addEventListener("change", e => {
+        if (e.target.tagName === "SELECT") e.stopPropagation();
+      });
+    });
+
+    document.addEventListener("click", () => closeAllMenus());
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllMenus(); });
+
+    document.getElementById("sharePopoverCopy")?.addEventListener("click", async () => {
+      await copyShareLink();
+      closeAllMenus();
+      const btn = document.getElementById("sharePopoverCopy");
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = "✓ Link copied!";
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }
+    });
+
+    // ── Help modal ──
+    const helpBackdrop = document.getElementById("helpBackdrop");
+    function openHelp() {
+      if (helpBackdrop) {
+        helpBackdrop.hidden = false;
+        helpBackdrop.querySelector(".help-modal")?.focus();
+      }
+    }
+    function closeHelp() {
+      if (helpBackdrop) helpBackdrop.hidden = true;
+    }
+    document.getElementById("helpFab")?.addEventListener("click", openHelp);
+    document.getElementById("helpClose")?.addEventListener("click", closeHelp);
+    document.getElementById("helpCloseFtr")?.addEventListener("click", closeHelp);
+    helpBackdrop?.addEventListener("click", e => { if (e.target === helpBackdrop) closeHelp(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && helpBackdrop && !helpBackdrop.hidden) closeHelp(); });
+
+    // ── Mobile bottom sheet ──
+    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+    const mobileSheet   = document.getElementById("mobileSheet");
+    const sheetBackdrop = document.getElementById("sheetBackdrop");
+
+    function openMobileSheet() {
+      mobileSheet?.classList.add("open");
+      if (sheetBackdrop) sheetBackdrop.hidden = false;
+      document.body.style.overflow = "hidden";
+      // Sync sheet selects to current state
+      const sp = id => document.getElementById("ms-" + id);
+      if (sp("themePicker"))    sp("themePicker").value    = state.theme;
+      if (sp("connectorPicker")) sp("connectorPicker").value = state.connector;
+      if (sp("layoutPicker"))   sp("layoutPicker").value   = state.layoutMode;
+    }
+
+    function closeMobileSheet() {
+      mobileSheet?.classList.remove("open");
+      if (sheetBackdrop) sheetBackdrop.hidden = true;
+      document.body.style.overflow = "";
+    }
+
+    mobileMenuBtn?.addEventListener("click", openMobileSheet);
+    sheetBackdrop?.addEventListener("click", closeMobileSheet);
+    document.getElementById("sidePanelClose")?.addEventListener("click", closeMobileSheet);
+
+    // Wire data-mirrors buttons: click the mirrored desktop button
+    document.querySelectorAll("[data-mirrors]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.mirrors);
+        closeMobileSheet();
+        if (target) setTimeout(() => target.click(), 60);
+      });
+    });
+
+    // Sync sheet selects → desktop selects
+    ["layoutPicker", "themePicker", "connectorPicker"].forEach(id => {
+      const ms = document.getElementById("ms-" + id);
+      const main = document.getElementById(id);
+      if (!ms || !main) return;
+      ms.addEventListener("change", () => {
+        main.value = ms.value;
+        main.dispatchEvent(new Event("change"));
+      });
+    });
+
+    window.addEventListener("resize", () => { if (window.innerWidth > 860) closeMobileSheet(); });
+
+    // Mobile bottom bar quick actions
+    document.getElementById("mobileAddChild")?.addEventListener("click", () => addChild(true));
+    document.getElementById("mobileShare")?.addEventListener("click", () => copyShareLink());
+    document.getElementById("mobileShareBtn")?.addEventListener("click", () => copyShareLink());
+    document.getElementById("mobileAddSibling")?.addEventListener("click", () => addSibling(true));
+    document.getElementById("mobileUndo")?.addEventListener("click", () => undo());
+    document.getElementById("mobileFit")?.addEventListener("click", () => { fitViewToMap(true); setStatus(`Fit view ${Math.round(state.zoom * 100)}%`); });
+    document.getElementById("mobileDelete")?.addEventListener("click", () => deleteSelected());
+
+    document.getElementById("themePicker").addEventListener("change", e => {
+      commit("Snapshot");
+      state.theme = e.target.value;
+      render();
+      setStatus(`Theme: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+    document.getElementById("connectorPicker").addEventListener("change", e => {
+      commit("Snapshot");
+      state.connector = e.target.value;
+      render();
+      setStatus("Connector style updated");
+    });
+
+    document.getElementById("exportJson").addEventListener("click", exportCanvasFile);
+    document.getElementById("loadVibeBtn").addEventListener("click", () => vibeFileInput.click());
+    vibeFileInput.addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        await importJsonFile(file);
+      } catch (err) {
+        alert("Could not load file: " + err.message);
+      } finally {
+        vibeFileInput.value = "";
+      }
+    });
+
+    shell.addEventListener("dragover", e => {
+      if (![...e.dataTransfer.types].includes("Files")) return;
+      e.preventDefault();
+      shell.classList.add("drop-active");
+    });
+    shell.addEventListener("dragleave", e => {
+      if (e.currentTarget === e.target) shell.classList.remove("drop-active");
+    });
+    shell.addEventListener("drop", async e => {
+      e.preventDefault();
+      shell.classList.remove("drop-active");
+      const file = [...e.dataTransfer.files].find(f => /\.json$/i.test(f.name));
+      if (!file) return setStatus("Drop a .json or .vibe.json file");
+      try {
+        await importJsonFile(file);
+      } catch (err) {
+        alert("Could not import file: " + err.message);
+      }
+    });
+
+    document.getElementById("exportSvg").addEventListener("click", () => {
+      download("mindmap-transparent.svg", "image/svg+xml", exportSvgString());
+      setStatus("SVG exported");
+    });
+    document.getElementById("exportPng").addEventListener("click", exportPng);
+    document.getElementById("printMap").addEventListener("click", () => { finishEdit(); window.print(); });
+
+    document.addEventListener("keydown", e => {
+      const isEditing = Boolean(state.editingId);
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && e.key.toLowerCase() === "z" && e.shiftKey) { e.preventDefault(); redo(); return; }
+      if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+      if (mod && e.key.toLowerCase() === "c") { e.preventDefault(); finishEdit(); copySelected(); return; }
+      if (mod && e.key.toLowerCase() === "v") { e.preventDefault(); finishEdit(); pasteBranch(); return; }
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveCanvas();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        finishEdit();
+        reflowAll();
+        return;
+      }
+      if (mod && e.key === "0") {
+        e.preventDefault();
+        fitViewToMap(true);
+        setStatus(`Fit view ${Math.round(state.zoom * 100)}%`);
+        return;
+      }
+
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const parentId = state.editingId || state.selectedId;
+        finishEdit();
+        addChild(true, parentId);
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const anchorId = state.editingId || state.selectedId;
+        finishEdit();
+        addSibling(true, anchorId);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (state.linkDraft) { cancelLinkDraft(); return; }
+        if (state.selectedLinkId || state.selectedExtraLinkId) {
+          state.selectedLinkId = null;
+          state.selectedExtraLinkId = null;
+          finishEdit();
+          render();
+          return;
+        }
+        finishEdit();
+        render();
+        return;
+      }
+
+      if (isEditing) return;
+
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); return; }
+
+      if (e.key.length === 1 && !mod && !e.altKey) {
+        e.preventDefault();
+        commit("Snapshot");
+        const n = getNode(state.selectedId);
+        if (!n) return;
+        if (!state.editingId) beginEdit(n.id, false);
+        insertCharInEdit(e.key);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => { saveSession(); });
+
+    (async function boot() {
+      render();
+      if (loadFromShareUrl()) {
+        setStatus("Map loaded from link");
+        return;
+      }
+      if (loadFromVibeUrl()) {
+        setStatus("Vibe map loaded from link");
+        return;
+      }
+      try {
+        await restoreLastSession();
+      } catch (err) {
+        console.warn("IndexedDB init failed", err);
+        state.pan.x = Math.max(20, shell.clientWidth / 2 - 760);
+        state.pan.y = Math.max(20, shell.clientHeight / 2 - 420);
+        updateCanvasTitle();
+        updateHistoryUi();
+        render();
+        setStatus("Local storage unavailable");
+      }
+    })();
+  </script>
+</body>
+</html>
