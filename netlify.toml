@@ -1,5 +1,20 @@
+# VibeMap Studio was merged into the Vibe Studio suite as /mindmap/ (ADR-0010).
+# This site is retained solely to redirect links already in the wild.
+# Canonical home: https://vibe-studio.atomic47.co/mindmap/
+
 [build]
   publish = "."
+
+# Every path lands on the studio root — no :splat. The old site's only real
+# entry points were "/" plus a #vibe= fragment; splatting sub-paths (e.g.
+# /mindmap-vibe-skill.zip) onto the target would just produce fresh 404s.
+# The #vibe= fragment survives on its own: fragments are client-side and the
+# browser reattaches them across a 301.
+[[redirects]]
+  from = "/*"
+  to = "https://vibe-studio.atomic47.co/mindmap/"
+  status = 301
+  force = true
 
 [[headers]]
   for = "/*"
